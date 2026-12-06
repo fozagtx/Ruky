@@ -1,0 +1,275 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { desc, inArray } from "drizzle-orm";
+import { db, schema } from "@/lib/db/client";
+import { latestPrice, traction } from "@/lib/server/queries";
+import { PRICE_CAP, payoffSeries, plan } from "@/lib/hedge/math";
+import { PayoffChart } from "./payoff-chart";
+import { Acct, Slip, Sol, Tx, usd, usdc } from "./ui";
+
+// Worked example from the brand spec: $1,000 SOL long at $56.00, hourly, 75% cover.
+const EX_POS = { side: "long" as const, size: 1_000, entry: 56, periodSecs: 3_600, coverPct: 0.75 };
+const EX = plan(EX_POS, { spot: 56, premium: 3.01 });
+const EX_SERIES = payoffSeries(EX_POS, EX, 241);
+
+/* ---------- shared bits ---------- */
+
+export function SectionHead({ eyebrow, title, sub, id }: { eyebrow: string; title: ReactNode; sub?: ReactNode; id?: string }) {
+  return (
+    <div id={id} className="mb-10 max-w-[820px] scroll-mt-28">
+      <p className="label mb-4">{eyebrow}</p>
+      <h2 className="text-[clamp(32px,3.2vw,52px)] font-normal leading-[1.05] tracking-[-0.03em]">{title}</h2>
+      {sub ? <p className="mt-4 max-w-[640px] text-[17px] leading-relaxed text-ink-soft">{sub}</p> : null}
+    </div>
+  );
+}
+
+function Tile({ route, meta, className = "", children }: { route: string; meta?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <div className={`flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-ink bg-cream ${className}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-ink px-5 py-2.5 font-mono text-[12px]">
+        <span className="text-ink">{route}</span>
+        {meta ? <span className="text-ink-soft">{meta}</span> : null}
+      </div>
+      <div className="flex flex-1 flex-col px-5 py-5 sm:px-6">{children}</div>
+    </div>
+  );
+}
+
+/* ---------- how it works ---------- */
+
+const STEPS: { n: string; t: string; d: string; tag: string }[] = [
+  { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves a budget of mUSDC into a vault that only you can withdraw from." },
+  { n: "02", t: "Ruky buys a hedge", tag: "every period", d: "A pm-AMM token that pays 1 mUSDC if SOL ends past your strike: NO for longs, YES for shorts." },
+  { n: "03", t: "Settled from Pyth", tag: "at expiry", d: "The logged Pyth SOL/USD price for that minute decides it. No valid price, no guess." },
+  { n: "04", t: "Paid, then rolled", tag: "same tx", d: "Winnings go straight to your wallet, and the next hedge is bought in the same transaction." },
+];
+
+export function HowItWorks({ id = "how" }: { id?: string }) {
+  return (
+    <section>
+      <SectionHead
+        id={id}
+        eyebrow="How it works"
+        title="One signature. Then Ruky runs every period for you."
+        sub="You keep trading wherever you trade. Ruky only holds the hedge budget and works it, period after period, until you stop it or it runs out."
+      />
+      <ol className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {/* the rail joining the steps */}
+        <span aria-hidden className="absolute left-0 right-0 top-[22px] hidden border-t border-dashed border-ink-mute xl:block" />
+        {STEPS.map((s, i) => (
+          <li key={s.n} className="relative">
+            <div className="relative z-10 mb-4 flex items-center gap-3">
+              <span className={`grid h-11 w-11 place-items-center rounded-full border font-mono text-[13px] ${i === 1 ? "border-violet bg-violet text-cream" : "border-ink bg-cream"}`}>
+                {s.n}
+              </span>
+              <span className="rounded-full border border-ink-line bg-greige px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft">{s.tag}</span>
+            </div>
+            <Slip route={`ruky/step/${s.n}`}>
+              <p className="text-[22px] leading-tight">{s.t}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{s.d}</p>
+            </Slip>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* ---------- bento ---------- */
+
+/** Illustrative six periods of one cover (labeled EXAMPLE, not live data). */
+const TRACK: ("lost" | "won" | "live" | "next")[] = ["lost", "lost", "won", "lost", "live", "next"];
+
+function PeriodTrack() {
+  return (
+    <div>
+      <div className="grid grid-cols-6 gap-2">
+        {TRACK.map((t, i) => (
+          <div
+            key={i}
+            className={`flex h-[92px] flex-col justify-between rounded-[6px] border p-2.5 font-mono text-[11px] ${
+              t === "won"
+                ? "border-payout bg-[#17794A14] text-payout"
+                : t === "live"
+                  ? "border-violet bg-[#5B47E014] text-violet"
+                  : t === "next"
+                    ? "border-dashed border-ink-mute text-ink-mute"
+                    : "border-ink-line bg-greige/60 text-ink-soft"
+            }`}
+          >
+            <span>{String(13 + i).padStart(2, "0")}:00</span>
+            <span className="text-[12px] leading-tight">
+              {t === "won" ? "+9.00 → you" : t === "live" ? "hedge live" : t === "next" ? "next" : "expired ↻"}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-mute">Example · six hourly periods of one cover</p>
+    </div>
+  );
+}
+
+export async function Bento() {
+  const [px, t, lastResolved] = await Promise.all([
+    latestPrice().catch(() => undefined),
+    traction().catch(() => null),
+    db.query.markets
+      .findFirst({ where: inArray(schema.markets.status, ["resolved", "reclaimed"]), orderBy: desc(schema.markets.endTs) })
+      .catch(() => undefined),
+  ]);
+
+  return (
+    <section>
+      <SectionHead
+        eyebrow="Why it holds up"
+        title="Small, strict, and on-chain."
+        sub="Everything that touches your budget is enforced by the Ruky program, and every hedge, price and payout links to its transaction."
+      />
+      <div className="grid auto-rows-[minmax(0,auto)] gap-4 lg:grid-cols-6">
+        {/* A: the loop */}
+        <Tile route="ruky/cover/periods" meta="sign once" className="lg:col-span-4 lg:row-span-2">
+          <p className="max-w-[560px] text-[clamp(24px,2.2vw,32px)] leading-[1.15] tracking-[-0.02em]">
+            Sign once, covered every period. Each expiry either pays you or quietly rolls into the next hedge.
+          </p>
+          <div className="mt-auto pt-8">
+            <PeriodTrack />
+          </div>
+        </Tile>
+
+        {/* B: settlement */}
+        <Tile route="ruky/oracle" meta="Pyth SOL/USD" className="lg:col-span-2">
+          <p className="flex items-center gap-2 font-mono text-[13px] text-ink-soft">
+            <span className="h-[7px] w-[7px] rounded-full bg-violet" /> <Sol mark="h-[11px] w-auto" /> now
+          </p>
+          <p className="num mt-1 text-[40px] leading-none">{px ? usd(px.price) : "…"}</p>
+          <p className="mt-2 font-mono text-[12px] text-ink-soft">
+            {px ? `published ${new Date(px.publishTime * 1000).toISOString().slice(11, 19)} UTC` : "waiting for the first sample"}
+          </p>
+          <div className="dotted my-4" />
+          <p className="font-mono text-[12px] leading-relaxed text-ink-soft">
+            {lastResolved && lastResolved.resolvePrice != null ? (
+              <>
+                Last settled: <Acct addr={lastResolved.pubkey} label={lastResolved.name} /> at {usd(lastResolved.resolvePrice, 4)}, {lastResolved.winningSide?.toUpperCase()} won · <Tx sig={lastResolved.resolveSig} label="tx" />
+              </>
+            ) : (
+              <>Resolves only on a fresh, tight Pyth sample that agrees with Coinbase within 1%.</>
+            )}
+          </p>
+        </Tile>
+
+        {/* C: exit */}
+        <Tile route="ruky/cover/stop" meta="owner only" className="lg:col-span-2">
+          <p className="text-[24px] leading-tight">Stop any time.</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
+            The unspent budget and any open hedge go straight back to your wallet. It works even while Ruky is paused.
+          </p>
+        </Tile>
+
+        {/* D: payoff */}
+        <Tile route="ruky/payoff" meta="example · at expiry" className="lg:col-span-3">
+          <p className="text-[22px] leading-tight">
+            $1,000 long, 1h: worst loss {usd(EX.worstLossUnhedged)} → <span className="text-payout">~{usd(EX.worstLossHedged)}</span> for ~{usd(EX.premium)}
+          </p>
+          <div className="mt-4">
+            <PayoffChart data={EX_SERIES} entry={EX_POS.entry} strike={EX.strike} stop={EX.stop} />
+          </div>
+        </Tile>
+
+        {/* E: limits */}
+        <Tile route="ruky/program/limits" meta="enforced on-chain" className="lg:col-span-3">
+          <p className="text-[22px] leading-tight">What the keeper can do with your budget: almost nothing.</p>
+          <ul className="mt-5 divide-y divide-ink-line font-mono text-[13px]">
+            {[
+              ["Buy only", "Ruky-made markets, expiring within one period"],
+              ["Per period", "at most your per-period cap"],
+              ["Price cap", `never above ${PRICE_CAP.toFixed(2)} per token`],
+              ["Payouts", "only to your own wallet"],
+              ["Pause", "keeper can pause; only the offline admin unpauses"],
+            ].map(([k, v]) => (
+              <li key={k} className="grid grid-cols-[110px_minmax(0,1fr)] gap-4 py-2.5">
+                <span className="text-ink">{k}</span>
+                <span className="text-ink-soft">{v}</span>
+              </li>
+            ))}
+          </ul>
+        </Tile>
+
+        {/* F: live numbers */}
+        <Link href="/traction" className="group lg:col-span-6">
+          <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-ink bg-ink text-cream sm:grid-cols-4">
+            {[
+              ["Covers opened", String(t?.covers ?? 0)],
+              ["Hedges bought", String(t?.hedges ?? 0)],
+              ["Markets resolved", String(t?.marketsResolved ?? 0)],
+              ["Paid to users", `${usdc(t?.paidOut ?? 0n)} mUSDC`],
+            ].map(([k, v], i) => (
+              <div key={k} className={`px-6 py-5 ${i > 0 ? "sm:border-l sm:border-cream/15" : ""} ${i > 1 ? "border-t border-cream/15 sm:border-t-0" : ""}`}>
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-cream/60">{k}</p>
+                <p className="num mt-2 text-[28px] leading-none">{v}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-right font-mono text-[12px] text-ink-soft group-hover:text-ink">Live from devnet · see traction →</p>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- FAQ ---------- */
+
+const FAQ: [string, string][] = [
+  ["Does Ruky touch my perp?", "No. Ruky never sees or closes your position. It only holds the hedge budget you fund, and it works with a perp on any venue."],
+  ["What do I actually pay?", "The premium for each period's hedge, taken from your budget. It includes pm-AMM's 2% swap fee. Whatever isn't spent comes back to you when the cover ends or you stop it."],
+  ["When do I get paid?", "At the end of a period. If you're long and SOL is at or below your strike (or above it when you're short), the hedge pays out and the mUSDC lands in your wallet in the same transaction that buys the next hedge."],
+  ["How much of my loss does it cover?", "You choose 25 to 100% of the loss at a reference stop 1.5 standard deviations away. The default is 75%. It is partial protection, not a guarantee: a move that stops just short of the strike isn't paid."],
+  ["Who decides the price at expiry?", "Ruky reads the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no sample qualifies, the market stays unresolved instead of guessed."],
+  ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
+  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Your wallet is a burner kept in this browser, created when you open your first cover."],
+];
+
+export function Faq({ id = "faq" }: { id?: string }) {
+  return (
+    <section className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <SectionHead id={id} eyebrow="FAQ" title="Questions, answered plainly." sub="Anything else, the program is small enough to read." />
+      <div className="divide-y divide-ink-line overflow-hidden rounded-[10px] border border-ink bg-cream">
+        {FAQ.map(([q, a]) => (
+          <details key={q} className="group px-5 py-1 sm:px-6">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[18px] leading-snug [&::-webkit-details-marker]:hidden">
+              {q}
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-ink-line font-mono text-[14px] transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="pb-5 pr-10 text-[15px] leading-relaxed text-ink-soft">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- closing band ---------- */
+
+export function CtaBand({ href = "/#protect" }: { href?: string }) {
+  return (
+    <section className="overflow-hidden rounded-[14px] border border-ink bg-ink text-cream">
+      <div className="flex items-center justify-between border-b border-cream/15 px-6 py-3 font-mono text-[12px] text-cream/70 sm:px-10">
+        <span>ruky/cover/new</span>
+        <span>sign once</span>
+      </div>
+      <div className="grid items-end gap-8 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:py-16">
+        <h2 className="text-[clamp(36px,4vw,64px)] font-normal leading-[1.02] tracking-[-0.03em]">
+          Your perp keeps running.
+          <br />
+          <span className="text-cream/60">Your downside gets a floor.</span>
+        </h2>
+        <div>
+          <Link href={href} className="inline-flex h-[64px] w-full items-center justify-center rounded-[6px] bg-cream font-mono text-[17px] text-ink transition-colors hover:bg-white">
+            Protect your perp
+          </Link>
+          <p className="mt-3 font-mono text-[12px] text-cream/60">One signature. Stop any time.</p>
+        </div>
+      </div>
+    </section>
+  );
+}

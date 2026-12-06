@@ -1,0 +1,141 @@
+import type { ReactNode } from "react";
+
+const CLUSTER = process.env.NEXT_PUBLIC_CLUSTER ?? "devnet";
+const q = CLUSTER === "mainnet-beta" ? "" : `?cluster=${CLUSTER}`;
+export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}${q}`;
+export const solscanAccount = (a: string) => `https://solscan.io/account/${a}${q}`;
+
+export const short = (s: string, n = 4) => (s.length <= n * 2 + 1 ? s : `${s.slice(0, n)}…${s.slice(-3)}`);
+
+export const usdc = (raw: bigint | number | string | null | undefined, dp = 2) =>
+  (Number(raw ?? 0) / 1e6).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+export const usd = (v: number, dp = 2) =>
+  `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+
+/** Strike glyph: ink rounded square, four cream dots and the violet "now" dot. */
+export function Glyph({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="6" fill="#15130F" />
+      {[7.5, 11.5, 15.5, 19.5].map((x) => (
+        <rect key={x} x={x} y="12.6" width="2" height="2" rx="0.4" fill="#F2ECE0" />
+      ))}
+      <circle cx="12.6" cy="18.4" r="2.2" fill="#5B47E0" />
+    </svg>
+  );
+}
+
+export function Wordmark() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <Glyph />
+      <span className="font-sans text-[26px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
+    </span>
+  );
+}
+
+/** Silkscreen badges: DEVNET, SIMULATED, PAUSED only. */
+export function Badge({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "violet" | "error" }) {
+  const color = tone === "violet" ? "border-violet text-violet" : tone === "error" ? "border-error text-error" : "border-ink text-ink";
+  return (
+    <span className={`inline-flex items-center rounded-full border-[1.5px] px-2.5 py-[3px] font-badge text-[10px] leading-none tracking-[0.06em] ${color}`}>
+      {children}
+    </span>
+  );
+}
+
+/** A cover slip: card with an ink header showing its route. */
+export function Slip({
+  route,
+  meta,
+  children,
+  cursor,
+  className = "",
+}: {
+  route: string;
+  meta?: ReactNode;
+  children: ReactNode;
+  cursor?: boolean;
+  className?: string;
+}) {
+  return (
+    <section className={`overflow-hidden rounded-[10px] border border-ink bg-cream ${className}`}>
+      <header className="flex items-center justify-between gap-4 bg-ink px-5 py-3 font-mono text-[13px] text-cream sm:px-6">
+        <span className={cursor ? "cursor-block" : ""}>{route}</span>
+        {meta ? <span className="text-cream/85">{meta}</span> : null}
+      </header>
+      <div className="px-5 py-5 sm:px-6 sm:py-6">{children}</div>
+    </section>
+  );
+}
+
+export function Tx({ sig, label }: { sig?: string | null; label?: string }) {
+  if (!sig) return <span className="text-ink-mute">-</span>;
+  return (
+    <a className="tx" href={solscanTx(sig)} target="_blank" rel="noreferrer">
+      {label ?? short(sig, 5)} ↗
+    </a>
+  );
+}
+
+export function Acct({ addr, label }: { addr: string; label?: string }) {
+  return (
+    <a className="tx" href={solscanAccount(addr)} target="_blank" rel="noreferrer">
+      {label ?? short(addr)} ↗
+    </a>
+  );
+}
+
+export function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="mb-10 max-w-[900px]">
+      <p className="label mb-5">{eyebrow}</p>
+      <h1 className="font-sans text-[clamp(36px,3.6vw,60px)] font-normal leading-[1.04] tracking-[-0.03em]">{title}</h1>
+      {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-ink-soft">{sub}</p> : null}
+    </div>
+  );
+}
+
+export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: "payout" | "violet" }) {
+  const c = tone === "payout" ? "text-payout" : tone === "violet" ? "text-violet" : "text-ink";
+  return (
+    <div className="rounded-[8px] border border-ink-line bg-cream px-5 py-4">
+      <p className="label">{label}</p>
+      <p className={`num mt-2 text-[26px] leading-none ${c}`}>{value}</p>
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="rounded-[8px] border border-dashed border-ink-line px-5 py-8 text-center font-mono text-[13px] text-ink-mute">{children}</p>;
+}
+
+/** Solana's mark (official geometry and gradient), used beside "SOL". */
+export function SolMark({ className = "h-[0.8em] w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 398 312" className={`inline-block shrink-0 ${className}`} role="img" aria-label="Solana">
+      <defs>
+        <linearGradient id="sol-mark-grad" gradientUnits="userSpaceOnUse" x1="360.9" y1="-37.5" x2="141.2" y2="383.3">
+          <stop offset="0" stopColor="#00FFA3" />
+          <stop offset="1" stopColor="#DC1FFF" />
+        </linearGradient>
+      </defs>
+      <g fill="url(#sol-mark-grad)">
+        <path d="M64.6 237.9c2.4-2.4 5.7-3.8 9.2-3.8h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1l62.7-62.7z" />
+        <path d="M64.6 3.8C67.1 1.4 70.4 0 73.8 0h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1L64.6 3.8z" />
+        <path d="M333.1 120.1c-2.4-2.4-5.7-3.8-9.2-3.8H6.5c-5.8 0-8.7 7-4.6 11.1l62.7 62.7c2.4 2.4 5.7 3.8 9.2 3.8h317.4c5.8 0 8.7-7 4.6-11.1l-62.7-62.7z" />
+      </g>
+    </svg>
+  );
+}
+
+/** "◎ SOL" token label: the mark plus the ticker, kept together on one line. */
+export function Sol({ mark = "h-[0.72em] w-auto" }: { mark?: string }) {
+  return (
+    <span className="inline-flex items-baseline gap-[0.22em] whitespace-nowrap">
+      <SolMark className={`${mark} self-center`} />
+      SOL
+    </span>
+  );
+}

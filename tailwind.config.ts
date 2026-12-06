@@ -1,0 +1,30 @@
+import type { Config } from "tailwindcss";
+
+// Tokens from docs/brand/SPEC.md. Light only.
+const config: Config = {
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        greige: "#E2DACA",
+        cream: "#F2ECE0",
+        ink: { DEFAULT: "#15130F", soft: "#15130FB3", mute: "#15130F80", line: "#15130F26" },
+        violet: { DEFAULT: "#5B47E0", soft: "#5B47E033" },
+        payout: "#17794A",
+        error: "#B8301F",
+        amber: { soft: "#F3DFBF", line: "#E2B87A" },
+      },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        badge: ["var(--font-badge)", "monospace"],
+      },
+      fontSize: {
+        headline: ["clamp(46px, 4.9vw, 84px)", { lineHeight: "1.02", letterSpacing: "-0.035em" }],
+      },
+      maxWidth: { page: "1440px" },
+    },
+  },
+  plugins: [],
+};
+export default config;

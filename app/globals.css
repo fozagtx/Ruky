@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  /* Self-hosted via @fontsource (imported in app/layout.tsx). */
+  --font-sans: "Instrument Sans";
+  --font-mono: "JetBrains Mono";
+  --font-badge: "Silkscreen";
+}
+
+html {
+  background: #e2daca;
+}
+
+body {
+  @apply bg-greige font-sans text-ink antialiased;
+  /* Faint drafting grid on the page greige. */
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.28) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@layer components {
+  .label {
+    @apply font-mono text-[12px] uppercase tracking-[0.14em] text-ink-soft;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+  .dotted {
+    border-bottom: 1px dotted rgb(21 19 15 / 0.35);
+  }
+  .k-block {
+    @apply rounded-[6px] bg-ink px-[0.18em] text-cream;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .btn-ink {
+    @apply inline-flex items-center justify-center rounded-[6px] bg-ink font-mono text-cream transition-colors hover:bg-[#2b2822] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .chip {
+    @apply rounded-[4px] border border-ink-line bg-cream px-3 py-1.5 font-mono text-[13px] text-ink-soft transition-colors hover:border-ink-mute hover:text-ink;
+  }
+  .link {
+    @apply font-mono underline decoration-ink underline-offset-4 hover:decoration-violet;
+  }
+  .tx {
+    @apply font-mono underline decoration-ink-line underline-offset-2 hover:decoration-ink;
+  }
+}
+
+.cursor-block::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-block::after {
+    animation: none;
+  }
+}
+
+/* Open-cover screen: one DOM order, two layouts (spec: 390 is one column). */
+.protect-grid {
+  grid-template-areas: "head" "input" "outcome" "cta";
+}
+@media (min-width: 1024px) {
+  .protect-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-areas: "head input" "outcome cta";
+    align-items: start;
+  }
+}

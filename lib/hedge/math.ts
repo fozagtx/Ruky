@@ -1,0 +1,157 @@
+/**
+ * Hedge mathematics (spec §7). Pure functions, float64, USD units.
+ *
+ *   sd      = sigma_per_hour * S0 * sqrt(tau / 3600)
+ *   K       = S0 -/+ 0.5 * sd            (rounded to 0.05; minus for longs)
+ *   P_yes   = Phi((S - K) / sd)          (clamped 100..9900 bps)
+ *   S_stop  = S0 -/+ 1.5 * sd
+ *   n       = cover * Q * |S0 - S_stop|  (Q = size / S0)
+ *
+ * Long positions buy NO (pays 1 if S_T <= K); shorts buy YES (pays 1 if S_T > K).
+ */
+import { capitalPhi } from "@pm-amm/sdk/math";
+
+export type Side = "long" | "short";
+
+/** Hourly volatility of SOL used for strikes. Reproduces the spec's worked example. */
+export const SIGMA_PER_HOUR = 0.008;
+export const STRIKE_TICK = 0.05;
+export const STRIKE_SD = 0.5;
+export const STOP_SD = 1.5;
+export const MIN_BPS = 100;
+export const MAX_BPS = 9900;
+/** pm-AMM swap fee on the USDC leg of a buy. */
+export const SWAP_FEE = 0.02;
+/** Program-enforced ceiling on the price paid per hedge token. */
+export const PRICE_CAP = 0.8;
+
+export interface Position {
+  side: Side;
+  /** Notional in USD. */
+  size: number;
+  /** Entry price S0 in USD. */
+  entry: number;
+  /** Protection period in seconds. */
+  periodSecs: number;
+  /** Share of the reference loss covered, 0.25..1. */
+  coverPct: number;
+}
+
+const sign = (side: Side) => (side === "long" ? 1 : -1);
+
+export const roundToTick = (x: number, tick = STRIKE_TICK) => Math.round(x / tick) * tick;
+
+export function stdDev(s0: number, periodSecs: number, sigma = SIGMA_PER_HOUR): number {
+  return sigma * s0 * Math.sqrt(periodSecs / 3600);
+}
+
+export function strike(side: Side, s0: number, sd: number): number {
+  return Number(roundToTick(s0 - sign(side) * STRIKE_SD * sd).toFixed(2));
+}
+
+export function stopPrice(side: Side, s0: number, sd: number): number {
+  return s0 - sign(side) * STOP_SD * sd;
+}
+
+/** YES price in bps for "S > K", seeded from the current spot. */
+export function initialPriceBps(spot: number, k: number, sd: number): number {
+  const bps = Math.round(capitalPhi((spot - k) / sd) * 10_000);
+  return Math.min(MAX_BPS, Math.max(MIN_BPS, bps));
+}
+
+/** Probability-implied price of the token this position buys. */
+export function hedgeTokenPrice(side: Side, yesBps: number): number {
+  const yes = yesBps / 10_000;
+  return side === "long" ? 1 - yes : yes;
+}
+
+export function hedgeTokens(p: Position, sd: number): number {
+  const q = p.size / p.entry;
+  return p.coverPct * q * Math.abs(p.entry - stopPrice(p.side, p.entry, sd));
+}
+
+/** Does the hedge pay at terminal price s? YES wins only if s > K (strictly). */
+export function hedgePays(side: Side, s: number, k: number): boolean {
+  return side === "long" ? !(s > k) : s > k;
+}
+
+export interface Plan {
+  sd: number;
+  strike: number;
+  stop: number;
+  quantity: number;
+  tokens: number;
+  yesBps: number;
+  tokenPrice: number;
+  /** Loss at the reference stop with no protection. */
+  worstLossUnhedged: number;
+  /** Worst loss per period with protection, given the premium. */
+  worstLossHedged: number;
+  premium: number;
+}
+
+/**
+ * Build the per-period plan. `premium` is the actual quoted cost (quoteSwap);
+ * when omitted it is estimated at the implied price plus the swap fee.
+ */
+export function plan(p: Position, opts: { spot?: number; premium?: number; sigma?: number } = {}): Plan {
+  const sd = stdDev(p.entry, p.periodSecs, opts.sigma);
+  const k = strike(p.side, p.entry, sd);
+  const stop = stopPrice(p.side, p.entry, sd);
+  const q = p.size / p.entry;
+  const n = hedgeTokens(p, sd);
+  const yesBps = initialPriceBps(opts.spot ?? p.entry, k, sd);
+  const tokenPrice = hedgeTokenPrice(p.side, yesBps);
+  const premium = opts.premium ?? (n * tokenPrice) / (1 - SWAP_FEE);
+  const atStop = q * Math.abs(p.entry - stop);
+  // Worst case is either just short of the strike (hedge pays nothing) or at the stop (hedge pays n).
+  const nearStrike = q * Math.abs(p.entry - k) + premium;
+  const stopped = atStop - n + premium;
+  return {
+    sd,
+    strike: k,
+    stop,
+    quantity: q,
+    tokens: n,
+    yesBps,
+    tokenPrice,
+    worstLossUnhedged: atStop,
+    worstLossHedged: Math.max(nearStrike, stopped),
+    premium,
+  };
+}
+
+export interface PayoffPoint {
+  price: number;
+  unhedged: number;
+  hedged: number;
+}
+
+/** P&L across terminal prices, capped at the reference stop as in the worst-loss model. */
+export function payoffSeries(p: Position, pl: Plan, points = 61): PayoffPoint[] {
+  const lo = p.entry - 3 * pl.sd;
+  const hi = p.entry + 3 * pl.sd;
+  const out: PayoffPoint[] = [];
+  for (let i = 0; i < points; i++) {
+    const s = lo + ((hi - lo) * i) / (points - 1);
+    const stopped = p.side === "long" ? s < pl.stop : s > pl.stop;
+    const exit = stopped ? pl.stop : s;
+    const unhedged = sign(p.side) * pl.quantity * (exit - p.entry);
+    const payout = hedgePays(p.side, s, pl.strike) ? pl.tokens : 0;
+    out.push({ price: Number(s.toFixed(4)), unhedged, hedged: unhedged + payout - pl.premium });
+  }
+  return out;
+}
+
+/** Budget for the whole cover: premium per period with headroom for price moves. */
+export function budgetFor(premiumPerPeriod: number, periods: number, headroom = 1) {
+  const perPeriodCap = premiumPerPeriod * 1.5;
+  return { perPeriodCap, budget: Math.max(perPeriodCap, premiumPerPeriod * periods * headroom) };
+}
+
+/** Hedge delta per $1 move: n * phi(d) / sd, signed toward the position's protection. */
+export function hedgeDelta(side: Side, tokens: number, spot: number, k: number, sd: number): number {
+  const d = (spot - k) / sd;
+  const pdf = Math.exp(-0.5 * d * d) / Math.sqrt(2 * Math.PI);
+  return (side === "long" ? 1 : -1) * -1 * (tokens * pdf) / sd;
+}

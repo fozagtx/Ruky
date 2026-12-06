@@ -1,0 +1,11 @@
+node_modules
+.next
+keys/
+.env
+.env.local
+target
+.anchor
+test-ledger
+*.tsbuildinfo
+.playwright-mcp/
+scripts/.tmp/

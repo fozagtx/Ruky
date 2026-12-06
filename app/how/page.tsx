@@ -1,0 +1,91 @@
+import { PRICE_CAP, SIGMA_PER_HOUR, SWAP_FEE, payoffSeries, plan } from "@/lib/hedge/math";
+import { PayoffChart } from "@/components/payoff-chart";
+import { PageHead, Slip, usd } from "@/components/ui";
+import { CtaBand, Faq, HowItWorks } from "@/components/landing";
+
+// The worked example from the brand spec: $1,000 SOL long at $56.00, hedged hourly at 75% cover.
+const POS = { side: "long" as const, size: 1_000, entry: 56, periodSecs: 3_600, coverPct: 0.75 };
+const EX = plan(POS, { spot: 56, premium: 3.01 });
+const SERIES = payoffSeries(POS, EX, 241);
+
+const GUARDS = [
+  ["Only capped buys", `The keeper key can do one thing with your budget: buy a hedge on a Ruky-made market, up to the per-period cap, at a price no higher than ${PRICE_CAP.toFixed(2)} per token.`],
+  ["Owner-only payouts", "The program sends winnings only to the owner's own mUSDC account. There is no other way out of the vault."],
+  ["Stop any time", "Stop cover returns the unspent budget and any open hedge tokens to you, even while Ruky is paused."],
+  ["Pause and breaker", "Three failed transactions in a row pause the program from the keeper key. Only the offline admin key can unpause."],
+  ["No guessing", "If no fresh, tight, Coinbase-consistent Pyth sample exists for the expiry minute, the market is left unresolved instead of guessed."],
+];
+
+const fmt = (n: number) => n.toFixed(2);
+
+export default function HowPage() {
+  return (
+    <div className="space-y-24 lg:space-y-32">
+      <PageHead
+        eyebrow="How it works"
+        title="Sign once. Ruky hedges every period and pays you when one wins."
+        sub="Ruky is sign-once cover for a Solana perp. A small on-chain vault buys a short-dated binary hedge on pm-AMM each period, settles it from Pyth, pays you if it wins, and rolls the next until the budget or the periods run out."
+      />
+
+      <HowItWorks id="steps" />
+
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="min-w-0">
+          <p className="label mb-4">The hedge math</p>
+          <h2 className="text-[34px] leading-tight tracking-[-0.02em]">
+            $1,000 SOL long, 1h: worst loss {usd(EX.worstLossUnhedged)} → ~{usd(EX.worstLossHedged)} for ~{usd(EX.premium)}
+          </h2>
+          <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 font-mono text-[13px]">
+            <dt className="text-ink-soft">σ per hour</dt><dd>{(SIGMA_PER_HOUR * 100).toFixed(1)}% of price</dd>
+            <dt className="text-ink-soft">one period sd</dt><dd>{usd(EX.sd, 3)}</dd>
+            <dt className="text-ink-soft">strike K = entry − 0.5 sd</dt><dd>{usd(EX.strike)}</dd>
+            <dt className="text-ink-soft">reference stop = entry − 1.5 sd</dt><dd>{usd(EX.stop)}</dd>
+            <dt className="text-ink-soft">tokens n = cover × Q × (K − stop)</dt><dd>{fmt(EX.tokens)} NO</dd>
+            <dt className="text-ink-soft">NO price</dt><dd>{EX.tokenPrice.toFixed(3)} + {SWAP_FEE * 100}% pm-AMM fee</dd>
+            <dt className="text-ink-soft">premium per period</dt><dd>~{fmt(EX.premium)} mUSDC</dd>
+            <dt className="text-ink-soft">pays if SOL ≤ K</dt><dd className="text-payout">{fmt(EX.tokens)} mUSDC</dd>
+          </dl>
+          <p className="mt-6 text-[14px] leading-relaxed text-ink-soft">
+            Worst loss is measured at the reference stop: the larger of the loss just above K (the hedge doesn&apos;t pay) and the loss at the stop (it does). Ruky never stops your perp; the stop is only where the comparison is made.
+          </p>
+        </div>
+        <Slip route="ruky/payoff" meta="at expiry, mUSDC">
+          <PayoffChart data={SERIES} entry={POS.entry} strike={EX.strike} stop={EX.stop} />
+        </Slip>
+      </section>
+
+      <section>
+        <p className="label mb-4">Guards</p>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {GUARDS.map(([t, d]) => (
+            <div key={t} className="rounded-[8px] border border-ink-line bg-cream px-5 py-4">
+              <p className="font-mono text-[14px]">{t}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-10 lg:grid-cols-2">
+        <div>
+          <p className="label mb-4">Why pm-AMM</p>
+          <p className="text-[16px] leading-relaxed text-ink-soft">
+            pm-AMM prices binary outcomes with a Gaussian curve that tightens as expiry approaches, so a short-dated &ldquo;SOL above K at 14:00&rdquo; market quotes sensibly with a small seed. That lets Ruky create its own market for each period, buy a precise hedge from it in one CPI, and claim the result in the next transaction, all from an on-chain vault.
+          </p>
+        </div>
+        <div>
+          <p className="label mb-4">Limits, plainly</p>
+          <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-soft">
+            <li>Protection is partial and not guaranteed: it pays only if SOL ends past K at the period end.</li>
+            <li>There is a short unhedged gap (about 30–60 s) between one expiry and the next buy.</li>
+            <li>Ruky&apos;s builder wallet creates and resolves its markets; every resolution links the Pyth sample it used.</li>
+            <li>Devnet only. mUSDC is test money.</li>
+          </ul>
+        </div>
+      </section>
+
+      <Faq />
+      <CtaBand href="/" />
+    </div>
+  );
+}
