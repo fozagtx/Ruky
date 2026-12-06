@@ -1,6 +1,6 @@
 # Ruky
 
-**Sign-once cover for your Solana perp.** Fund a budget once. An on-chain vault buys a hedge every period, pays you when it wins, and rolls the next one until you stop it.
+**Sign-once cover for your Solana perp.**
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets and settled from the Pyth SOL/USD price. Runs on **Solana devnet** with test money (mUSDC).
 
