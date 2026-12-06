@@ -160,9 +160,3 @@ curl -X POST https://<your-app>/api/admin/halt -H "Authorization: Bearer $ADMIN_
 ```
 
 This pauses the program on chain and stops the keeper. Only the offline admin key can unpause. Users can still close their covers.
-
----
-
-## Brand
-
-Light only. Greige, cream and ink, with violet for "now" and green for payouts. Instrument Sans, JetBrains Mono, Silkscreen for badges.
