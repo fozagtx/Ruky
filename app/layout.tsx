@@ -17,9 +17,9 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Ruky · automated protection for your Solana perps",
+  title: "Ruky · automatic hedge for your SOL perp",
   description:
-    "Automated protection for your Solana perps. Fund it once, it hedges every period and pays you when the hedge wins. Devnet.",
+    "Automatic hedge that pays you when SOL moves against your perp. Long? It pays when SOL drops sharply. Short? It pays when SOL spikes. Fund a budget once and it rebuys the hedge every period until you stop it. Devnet.",
 };
 
 export const viewport: Viewport = { themeColor: "#F2ECE0", colorScheme: "light" };

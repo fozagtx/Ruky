@@ -41,7 +41,7 @@ export function SiteFooter() {
             <Badge>DEVNET</Badge>
           </Link>
           <p className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-soft">
-            Automated protection for your Solana perps.
+            Automatic hedge that pays you when SOL moves against your perp.
           </p>
         </div>
         {COLS.map((c) => (

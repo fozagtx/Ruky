@@ -10,7 +10,7 @@ export type RukyCover = {
     "name": "rukyCover",
     "version": "0.1.0",
     "spec": "0.1.0",
-    "description": "Automated protection for your Solana perps"
+    "description": "Automatic hedge that pays out when SOL moves against a perp position"
   },
   "instructions": [
     {
