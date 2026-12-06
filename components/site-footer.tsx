@@ -41,7 +41,7 @@ export function SiteFooter() {
             <Badge>DEVNET</Badge>
           </Link>
           <p className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-soft">
-            Sign-once cover for your Solana perp.
+            Automated protection for your Solana perps.
           </p>
         </div>
         {COLS.map((c) => (

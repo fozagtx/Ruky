@@ -24,7 +24,7 @@ export default function HowPage() {
       <PageHead
         eyebrow="How it works"
         title="Sign once. Ruky hedges every period and pays you when one wins."
-        sub="Sign-once cover for your Solana perp."
+        sub="Automated protection for your Solana perps. Fund a budget once. An on-chain vault buys a hedge every period, pays you when it wins, and rolls the next one until you stop it."
       />
 
       <HowItWorks id="steps" />

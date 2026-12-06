@@ -10,7 +10,7 @@ export type RukyCover = {
     "name": "rukyCover",
     "version": "0.1.0",
     "spec": "0.1.0",
-    "description": "Sign-once cover for your Solana perp"
+    "description": "Automated protection for your Solana perps"
   },
   "instructions": [
     {

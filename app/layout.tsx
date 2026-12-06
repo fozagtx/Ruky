@@ -17,9 +17,9 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Ruky · sign-once cover for your Solana perp",
+  title: "Ruky · automated protection for your Solana perps",
   description:
-    "Sign-once cover for your Solana perp. Devnet.",
+    "Automated protection for your Solana perps. Fund it once, it hedges every period and pays you when the hedge wins. Devnet.",
 };
 
 export const viewport: Viewport = { themeColor: "#F2ECE0", colorScheme: "light" };
