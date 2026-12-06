@@ -24,7 +24,7 @@ export default function HowPage() {
       <PageHead
         eyebrow="How it works"
         title="Sign once. Ruky hedges every period and pays you when one wins."
-        sub="Ruky is sign-once cover for a Solana perp. A small on-chain vault buys a short-dated binary hedge on pm-AMM each period, settles it from Pyth, pays you if it wins, and rolls the next until the budget or the periods run out."
+        sub="Sign-once cover for your Solana perp."
       />
 
       <HowItWorks id="steps" />
