@@ -165,4 +165,4 @@ This pauses the program on chain and stops the keeper. Only the offline admin ke
 
 ## Brand
 
-Light only. Greige, cream and ink, with violet for "now" and green for payouts. Instrument Sans, JetBrains Mono, Silkscreen for badges. See `docs/brand/SPEC.md`.
+Light only. Greige, cream and ink, with violet for "now" and green for payouts. Instrument Sans, JetBrains Mono, Silkscreen for badges.
