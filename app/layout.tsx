@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Ruky · sign-once cover for your Solana perp",
   description:
-    "Fund a budget once. An on-chain vault buys a pm-AMM hedge every period, pays you when it wins, and rolls the next. Devnet.",
+    "Sign-once cover for your Solana perp. Devnet.",
 };
 
 export const viewport: Viewport = { themeColor: "#F2ECE0", colorScheme: "light" };

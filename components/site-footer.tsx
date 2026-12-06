@@ -41,7 +41,7 @@ export function SiteFooter() {
             <Badge>DEVNET</Badge>
           </Link>
           <p className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-soft">
-            Sign-once cover for your Solana perp. A vault buys a hedge every period, pays you when one wins, and rolls the next.
+            Sign-once cover for your Solana perp.
           </p>
         </div>
         {COLS.map((c) => (
