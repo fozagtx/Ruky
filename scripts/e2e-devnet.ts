@@ -9,6 +9,7 @@
  * Usage: pnpm tsx scripts/e2e-devnet.ts [--period 600] [--periods 2] [--side long|short] [--keep-open]
  */
 import "dotenv/config";
+import { config } from "../lib/config";
 import { readFileSync } from "node:fs";
 import {
   Connection,
@@ -21,7 +22,6 @@ import {
 } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { RukyClient, coverPda } from "../lib/solana/ruky-client";
-import { DEVNET_MUSDC } from "../lib/solana/constants";
 import { budgetFor, plan } from "../lib/hedge/math";
 
 const arg = (name: string, d: string) => {
@@ -47,8 +47,8 @@ async function main() {
   const period = Number(arg("period", "600"));
   const periods = Number(arg("periods", "2"));
   const side = arg("side", "long") as "long" | "short";
-  const conn = new Connection(process.env.RPC_URL ?? "https://api.devnet.solana.com", "confirmed");
-  const mint = new PublicKey(process.env.COLLATERAL_MINT ?? DEVNET_MUSDC);
+  const conn = new Connection(config.rpcUrl, "confirmed");
+  const mint = new PublicKey(config.collateralMint);
   const owner = kp("keys/spike-player.json");
   const admin = kp("keys/admin.json");
   const ruky = new RukyClient(conn, mint);

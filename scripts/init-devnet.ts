@@ -4,21 +4,21 @@
  * Idempotent: if the config already exists it prints it and exits.
  */
 import "dotenv/config";
+import { config } from "../lib/config";
 import { readFileSync } from "node:fs";
 import { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { RukyClient, configPda } from "../lib/solana/ruky-client";
-import { DEVNET_MUSDC } from "../lib/solana/constants";
 
 const kp = (p: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8")) as number[]));
 
 async function main() {
   const rpcArg = process.argv.indexOf("--rpc");
-  const rpc = rpcArg > 0 ? process.argv[rpcArg + 1]! : (process.env.RPC_URL ?? "https://api.devnet.solana.com");
+  const rpc = rpcArg > 0 ? process.argv[rpcArg + 1]! : config.rpcUrl;
   const conn = new Connection(rpc, "confirmed");
   const admin = kp("keys/admin.json");
   const keeper = kp("keys/keeper.json").publicKey;
   const builder = kp("keys/builder.json").publicKey;
-  const mint = new PublicKey(process.env.COLLATERAL_MINT ?? DEVNET_MUSDC);
+  const mint = new PublicKey(config.collateralMint);
   const ruky = new RukyClient(conn, mint);
 
   const existing = await ruky.fetchConfig();

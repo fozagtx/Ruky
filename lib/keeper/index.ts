@@ -1,4 +1,5 @@
 import "server-only";
+import { config } from "@/lib/config";
 import { randomUUID } from "node:crypto";
 import { eq, sql as dsql } from "drizzle-orm";
 import { Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
@@ -116,8 +117,8 @@ async function tick() {
 
 export function startKeeper() {
   if (keeper.started) return;
-  if (process.env.KEEPER_ENABLED !== "true") {
-    console.log("[keeper] disabled (KEEPER_ENABLED != true)");
+  if (!config.keeperEnabled) {
+    console.log("[keeper] disabled (config.keeperEnabled is false)");
     return;
   }
   keeper.started = true;

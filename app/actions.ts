@@ -1,5 +1,6 @@
 "use server";
 import { PublicKey } from "@solana/web3.js";
+import { config } from "@/lib/config";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/lib/db/client";
@@ -21,7 +22,7 @@ const PositionInput = z.object({
 });
 export type PositionInput = z.infer<typeof PositionInput>;
 
-const SEED_RAW = Math.round(Number(process.env.SEED_USDC ?? 50) * 1e6);
+const SEED_RAW = Math.round(config.seedUsdc * 1e6);
 
 export interface QuoteResult {
   ok: true;

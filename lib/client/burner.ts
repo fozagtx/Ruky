@@ -7,6 +7,7 @@
  * DEVNET ONLY: the secret key lives in localStorage.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { config } from "@/lib/config";
 import {
   Connection,
   Keypair,
@@ -21,9 +22,9 @@ import bs58 from "bs58";
 
 const STORAGE_KEY = "ruky-burner";
 const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
-export const RPC = process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.devnet.solana.com";
+export const RPC = config.rpcUrl;
 export const MINT = new PublicKey(
-  process.env.NEXT_PUBLIC_COLLATERAL_MINT ?? "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  config.collateralMint,
 );
 /** Enough SOL for the cover account + vault ATA rent and fees. */
 const MIN_SOL = 0.008;

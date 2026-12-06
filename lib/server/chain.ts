@@ -1,15 +1,15 @@
 import "server-only";
+import { config } from "@/lib/config";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { RukyClient } from "@/lib/solana/ruky-client";
-import { DEVNET_MUSDC } from "@/lib/solana/constants";
 
 const g = globalThis as unknown as { __rukyRead?: RukyClient };
 
 /** Read-only chain client for pages and API routes (no keys). */
 export function readClient(): RukyClient {
   if (!g.__rukyRead) {
-    const conn = new Connection(process.env.RPC_URL ?? "https://api.devnet.solana.com", "confirmed");
-    g.__rukyRead = new RukyClient(conn, new PublicKey(process.env.COLLATERAL_MINT ?? DEVNET_MUSDC));
+    const conn = new Connection(config.rpcUrl, "confirmed");
+    g.__rukyRead = new RukyClient(conn, new PublicKey(config.collateralMint));
   }
   return g.__rukyRead;
 }

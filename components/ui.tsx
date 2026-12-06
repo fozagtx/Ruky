@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { config } from "@/lib/config";
 
-const CLUSTER = process.env.NEXT_PUBLIC_CLUSTER ?? "devnet";
+const CLUSTER = config.cluster;
 const q = CLUSTER === "mainnet-beta" ? "" : `?cluster=${CLUSTER}`;
 export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}${q}`;
 export const solscanAccount = (a: string) => `https://solscan.io/account/${a}${q}`;

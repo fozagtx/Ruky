@@ -1,4 +1,5 @@
 import "server-only";
+import { config } from "@/lib/config";
 import { and, count, eq, gte, sum } from "drizzle-orm";
 import { createAssociatedTokenAccountIdempotentInstruction, getAccount } from "@solana/spl-token";
 import { db, schema } from "@/lib/db/client";
@@ -28,7 +29,7 @@ async function seededLast24h(): Promise<bigint> {
 }
 
 /** Hard stop on market creation rate (a runaway loop can't burn the builder). */
-export const MAX_MARKETS_PER_HOUR = Number(process.env.MAX_MARKETS_PER_HOUR ?? 24);
+export const MAX_MARKETS_PER_HOUR = config.maxMarketsPerHour;
 
 async function marketsLastHour(): Promise<number> {
   const [row] = await db

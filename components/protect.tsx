@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { config } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import { RukyClient } from "@/lib/solana/ruky-client";
 import { MINT, useBurnerWallet } from "@/lib/client/burner";
@@ -16,7 +17,7 @@ interface Settings {
   venue: string;
 }
 
-const DEMO_PERIOD = Number(process.env.NEXT_PUBLIC_DEMO_PERIOD_SECS ?? 0) || null;
+const DEMO_PERIOD = config.demoPeriodSecs;
 const PERIOD_OPTS: { secs: number; label: string }[] = [
   ...(DEMO_PERIOD ? [{ secs: DEMO_PERIOD, label: `${Math.round(DEMO_PERIOD / 60)}m` }] : []),
   { secs: 3_600, label: "1h" },

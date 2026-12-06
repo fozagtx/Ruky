@@ -1,5 +1,6 @@
 # Ruky on Render: one always-on web service runs the site, the API and the keeper.
 # Never use the free plan: it sleeps after 15 min idle and the keeper would stop.
+# Non-secret settings live in lib/config.ts. Only secrets are env vars.
 services:
   - type: web
     name: ruky
@@ -14,31 +15,9 @@ services:
         value: "22"
       - key: DATABASE_URL
         sync: false
-      - key: RPC_URL
-        sync: false
-      - key: NEXT_PUBLIC_RPC_URL
-        value: https://api.devnet.solana.com
-      - key: NEXT_PUBLIC_CLUSTER
-        value: devnet
-      - key: COLLATERAL_MINT
-        value: 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ
-      - key: NEXT_PUBLIC_COLLATERAL_MINT
-        value: 3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ
       - key: KEEPER_SECRET
         sync: false
       - key: BUILDER_SECRET
         sync: false
       - key: ADMIN_HALT_TOKEN
         generateValue: true
-      - key: KEEPER_ENABLED
-        value: "true"
-      - key: DEMO_PERIOD_SECS
-        value: "600"
-      - key: NEXT_PUBLIC_DEMO_PERIOD_SECS
-        value: "600"
-      - key: SEED_USDC
-        value: "50"
-      - key: DAILY_SEED_CAP_USDC
-        value: "1500"
-      - key: MAX_MARKETS_PER_HOUR
-        value: "24"
