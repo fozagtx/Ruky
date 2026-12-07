@@ -1,6 +1,6 @@
 "use client";
 /**
- * The no-wallet demo: the visitor's own cover, played period by period on paper.
+ * The demo: the visitor's own cover, played period by period on paper.
  * Same rules as the keeper (lib/hedge/demo-sim.ts); nothing is signed or sent.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -72,7 +72,7 @@ export function DemoRun({ setup, onClose, onOpenReal }: { setup: DemoSetup; onCl
         <header className="flex items-center justify-between gap-3 bg-ink px-5 py-3 font-mono text-[13px] text-cream sm:px-6">
           <span>ruky/demo</span>
           <span className="flex items-center gap-4">
-            <span className="font-badge text-[10px] tracking-[0.06em] text-cream/85">SIMULATED · NO WALLET</span>
+            <span className="font-badge text-[10px] tracking-[0.06em] text-cream/85">PRACTICE RUN</span>
             <button type="button" className="underline underline-offset-4" onClick={onClose}>
               Close
             </button>
@@ -85,8 +85,8 @@ export function DemoRun({ setup, onClose, onOpenReal }: { setup: DemoSetup; onCl
               <Sol /> {setup.side} {usd(setup.size, 0)} · paid if SOL {long ? "≤" : ">"} <span className="k-block whitespace-nowrap">{k}</span>
             </p>
             <p className="mt-2.5 text-[15px] leading-relaxed text-ink-soft">
-              Your cover on paper: no wallet, no signature, no money. Each tap plays one {every(setup.periodSecs)} period by the keeper&apos;s
-              rules: buy the hedge, settle it from the SOL price, pay you if it wins, roll.
+              A practice run of your cover. Nothing is real: no money is spent and nothing is signed. Each tap plays one
+              {" "}{every(setup.periodSecs)} period: Ruky buys the hedge, SOL moves, the hedge pays you or expires, then Ruky buys the next one.
             </p>
           </div>
 

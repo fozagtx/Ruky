@@ -123,7 +123,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     return true;
   }, [quote, input, s.side, s.periods, s.periodSecs]);
 
-  // The navbar's "Try demo" links here with ?demo=1: open once per visit of that link.
+  // The navbar's "Demo" button links here with ?demo=1: open once per visit of that link.
   const demoLinkHandled = useRef(false);
   useEffect(() => {
     if (!askedForDemo) {
@@ -323,7 +323,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           disabled={!quote || !input}
           onClick={() => startDemo()}
         >
-          Try the demo · no wallet
+          Try the demo
         </button>
         {err ? (
           <div className="mt-4 font-mono text-[13px] leading-relaxed">
@@ -335,14 +335,14 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
                 <button type="button" className="link" onClick={() => startDemo()}>
                   run this exact cover in the demo
                 </button>
-                , no wallet needed.
+                .
               </p>
             ) : null}
           </div>
         ) : null}
         <p className="mt-5 font-mono text-[13px] leading-relaxed text-ink-soft">
           One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC of devnet test money into your vault. Only you can withdraw. Ruky doesn&apos;t touch
-          your perp. The demo plays the same cover on paper: nothing is signed or spent.
+          your perp. The demo is a practice run: nothing is signed or spent.
         </p>
       </div>
     );

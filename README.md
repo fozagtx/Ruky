@@ -4,7 +4,7 @@
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets and settled from the Pyth SOL/USD price. Runs on **Solana devnet** with test money (mUSDC).
 
-Just want to see how it works? Press **Try the demo · no wallet** on the home page. It plays your exact cover period by period on paper: no wallet, no faucet, nothing signed.
+Just want to see how it works? Press **Try the demo** on the home page. It plays your exact cover period by period as a practice run: no money spent, nothing signed.
 
 > Protection is partial and not guaranteed. Devnet only.
 

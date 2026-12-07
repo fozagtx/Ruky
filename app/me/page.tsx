@@ -47,7 +47,7 @@ export default function MePage() {
         <PageHead
           eyebrow="My covers"
           title="No covers yet"
-          sub="Your devnet wallet is created when you open your first cover. Want to see how it works first? The demo needs no wallet."
+          sub="Your devnet wallet is created when you open your first cover. Want to see how it works first? Try the demo."
         />
         <Link href="/" className="btn-ink h-[60px] w-full text-[17px]">
           Protect a perp
@@ -56,7 +56,7 @@ export default function MePage() {
           href="/?demo=1"
           className="mt-3 flex h-[56px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
         >
-          Try the demo · no wallet
+          Try the demo
         </Link>
       </div>
     );
