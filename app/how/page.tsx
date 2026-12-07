@@ -78,7 +78,7 @@ export default function HowPage() {
           <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-soft">
             <li>Protection is partial and not guaranteed: it pays only if SOL ends past K at the period end.</li>
             <li>There is a short unhedged gap (about 30–60 s) between one expiry and the next buy.</li>
-            <li>Ruky&apos;s builder wallet creates and resolves its markets; every resolution links the Pyth sample it used.</li>
+            <li>Resolution is trusted, not enforced on-chain. pm-AMM has no oracle, so Ruky&apos;s builder wallet resolves its own markets from Pyth. Every resolution links the Pyth sample it used.</li>
             <li>Devnet only. mUSDC is test money.</li>
           </ul>
         </div>

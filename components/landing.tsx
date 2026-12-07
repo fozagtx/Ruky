@@ -41,7 +41,7 @@ function Tile({ route, meta, className = "", children }: { route: string; meta?:
 const STEPS: { n: string; t: string; d: string; tag: string }[] = [
   { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves a budget of mUSDC into a vault that only you can withdraw from." },
   { n: "02", t: "Ruky buys a hedge", tag: "every period", d: "A pm-AMM token that pays 1 mUSDC if SOL ends past your strike: NO for longs, YES for shorts." },
-  { n: "03", t: "Settled from Pyth", tag: "at expiry", d: "The logged Pyth SOL/USD price for that minute decides it. No valid price, no guess." },
+  { n: "03", t: "Resolved from Pyth", tag: "at expiry", d: "Ruky resolves the market from the Pyth SOL/USD price logged for that minute, and links the sample. No valid price, no guess." },
   { n: "04", t: "Paid, then rolled", tag: "same tx", d: "Winnings go straight to your wallet, and the next hedge is bought in the same transaction." },
 ];
 
@@ -124,7 +124,7 @@ export async function Bento() {
       <SectionHead
         eyebrow="Why it holds up"
         title="Small, strict, and on-chain."
-        sub="Everything that touches your budget is enforced by the Ruky program, and every hedge, price and payout links to its transaction."
+        sub="Everything that touches your budget is enforced by the Ruky program. Market outcomes are set by Ruky's key from Pyth, not by the chain, so every hedge, price and payout links to its transaction for you to check."
       />
       <div className="grid auto-rows-[minmax(0,auto)] gap-4 lg:grid-cols-6">
         {/* A: the loop */}
@@ -138,7 +138,7 @@ export async function Bento() {
         </Tile>
 
         {/* B: settlement */}
-        <Tile route="ruky/oracle" meta="Pyth SOL/USD" className="lg:col-span-2">
+        <Tile route="ruky/resolver" meta="Pyth SOL/USD" className="lg:col-span-2">
           <p className="flex items-center gap-2 font-mono text-[13px] text-ink-soft">
             <span className="h-[7px] w-[7px] rounded-full bg-violet" /> <Sol mark="h-[11px] w-auto" /> now
           </p>
@@ -153,7 +153,7 @@ export async function Bento() {
                 Last settled: <Acct addr={lastResolved.pubkey} label={lastResolved.name} /> at {usd(lastResolved.resolvePrice, 4)}, {lastResolved.winningSide?.toUpperCase()} won · <Tx sig={lastResolved.resolveSig} label="tx" />
               </>
             ) : (
-              <>Resolves only on a fresh, tight Pyth sample that agrees with Coinbase within 1%.</>
+              <>Ruky resolves only on a fresh, tight Pyth sample that agrees with Coinbase within 1%.</>
             )}
           </p>
         </Tile>
@@ -224,7 +224,7 @@ const FAQ: [string, string][] = [
   ["What do I actually pay?", "The premium for each period's hedge, taken from your budget. It includes pm-AMM's 2% swap fee. Whatever isn't spent comes back to you when the cover ends or you stop it."],
   ["When do I get paid?", "At the end of a period. If you're long and SOL is at or below your strike (or above it when you're short), the hedge pays out and the mUSDC lands in your wallet in the same transaction that buys the next hedge."],
   ["How much of my loss does it cover?", "You choose 25 to 100% of the loss at a reference stop 1.5 standard deviations away. The default is 75%. It is partial protection, not a guarantee: a move that stops just short of the strike isn't paid."],
-  ["Who decides the price at expiry?", "Ruky reads the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no sample qualifies, the market stays unresolved instead of guessed."],
+  ["Who decides the outcome at expiry?", "Ruky does, from Pyth. pm-AMM has no oracle: whoever creates a market resolves it, and Ruky creates its own. Ruky uses the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no sample qualifies, the market stays unresolved instead of guessed. Nothing on-chain enforces this, so each resolution links the Pyth sample it used for you to check."],
   ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
   ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Your wallet is a burner kept in this browser, created when you open your first cover."],
 ];

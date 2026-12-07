@@ -2,9 +2,26 @@
 
 **Automatic hedge that pays you when SOL moves against your perp.** Long? It pays when SOL drops sharply. Short? It pays when SOL spikes. Fund a budget once and it rebuys the hedge every period until you stop it.
 
-Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets and settled from the Pyth SOL/USD price. Runs on **Solana devnet** with test money (mUSDC).
+Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets. Ruky resolves each market itself from the Pyth SOL/USD price ([who resolves](#who-resolves-the-markets)). Runs on **Solana devnet** with test money (mUSDC).
 
 > Protection is partial and not guaranteed. Devnet only.
+
+---
+
+## Why Ruky
+
+Say you hold a long SOL perp. You expect SOL to rise, but a sharp drop still hurts, and you don't want to close the position to protect it. Most perp venues have no automatic, recurring hedge for that.
+
+Ruky adds one on the side. It never sees or touches your perp. You fund a separate vault with a hedge budget, and Ruky spends it one period at a time on prediction-market tokens that pay out when SOL moves against you. You can withdraw whatever is left at any time.
+
+| Ingredient | What Ruky takes from it |
+|---|---|
+| Perpetual futures | The position you already hold, on any venue |
+| Prediction markets (pm-AMM) | YES/NO tokens that pay 1 mUSDC: "will SOL close above K at time T?" |
+| Pyth | The SOL/USD price each market is resolved from |
+| An on-chain program | Recurring hedge buys with hard caps, and payouts only to your wallet |
+
+Ruky is not an exchange. Your trading stays where it is, and you get a hedge you can stop any time. SOL is the first asset. The same design could cover any asset with a reliable price feed and enough market liquidity.
 
 ---
 
@@ -13,7 +30,7 @@ Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets an
 1. **You describe your perp.** Side (long or short), size and entry price. Pick how much of the downside to cover and how long each period lasts.
 2. **You sign once.** `open_cover` moves your budget into a vault owned by a program address (the Cover PDA). Nobody holds your keys.
 3. **The keeper hedges every period.** It buys the opposite side on a pm-AMM market: "will SOL close above strike K at time T?" Long perps buy NO, short perps buy YES.
-4. **Resolution pays you.** At expiry the market resolves from the logged Pyth price. If your hedge won, `claim_and_roll` sends the payout straight to your wallet and buys the next period's hedge.
+4. **Resolution pays you.** At expiry Ruky's builder key resolves the market on pm-AMM from the logged Pyth price. If your hedge won, `claim_and_roll` sends the payout straight to your wallet and buys the next period's hedge.
 5. **Stop any time.** `close_cover` returns the unspent budget and any open hedge tokens. It works even while the program is paused.
 
 ### Worked example
@@ -42,7 +59,21 @@ The keeper is a hot key. The program limits what it can do:
 
 Known limits (also on `/how`):
 - An unhedged gap of about 30 to 60 seconds between one market's expiry and the next buy.
-- The builder key both creates and resolves markets. Resolution is trusted, but each one publishes the Pyth sample it used as proof.
+- Resolution is trusted: the builder key creates and resolves every market (see below). Each resolution links the Pyth sample it used, so anyone can check it.
+
+### Who resolves the markets
+
+pm-AMM has no built-in oracle or dispute process. Its `resolve_market` instruction is authority-only: whoever created a market decides the outcome. Ruky creates its own markets, so Ruky's builder key is that authority.
+
+At each expiry the keeper:
+
+1. Takes the last Pyth SOL/USD sample published at or before the expiry, at most 60 seconds old.
+2. Rejects it if Pyth's confidence band is wider than 1% of the price, or if it differs from Coinbase by more than 1%.
+3. If it passes, calls `resolve_market`. YES wins only if the price is strictly above the strike. If no sample passes within 10 minutes, the market stays unresolved. Ruky never guesses.
+
+Every resolution is stored with the sample it used and shown on `/markets`, so it can be checked against Pyth's price history. But nothing on-chain checks it: pm-AMM and the Ruky program accept whatever the builder key signs. So settlement is **priced by Pyth but trusted to Ruky**. Pyth does not enforce it.
+
+**Next step (not built):** make the market authority a Ruky program address, and resolve through a Ruky instruction that verifies a signed Pyth price update on-chain before it calls `resolve_market` by CPI. The builder key could then no longer choose the outcome.
 
 ---
 
@@ -58,6 +89,8 @@ lib/db/               Drizzle schema (Neon Postgres)
 scripts/              Build, devnet init, end-to-end check
 tests/                Unit tests (vitest) and program tests (local validator)
 ```
+
+Ruky uses pm-AMM in two places. Off-chain, `@pm-amm/sdk` 0.2.0 does quoting, market creation, seeding and resolution. On-chain, the Ruky program calls pm-AMM's `swap` and `claim_winnings` by CPI, generated from `idls/pm_amm.json` with `declare_program!`.
 
 One Node process runs the site, the API and the keeper. The keeper starts from `instrumentation.ts` and ticks every 10 seconds in this order: price, resolve, roll, hedge, demo, reclaim. A lease row in Postgres makes sure only one instance acts as leader. Every transaction goes through `sendOnce`, which stores the signed bytes first, so a restart never double-spends.
 
