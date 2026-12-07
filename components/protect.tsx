@@ -172,7 +172,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
       const budget = Math.ceil(quote.budget * 1e6) / 1e6;
       setBusy(own ? "Checking your wallet…" : wallet.publicKey ? "Checking your test wallet…" : "Creating your test wallet…");
       const owner = await wallet.ensure(budget);
-      setBusy(own ? "Approve in your wallet…" : "Signing once…");
+      setBusy(wallet.viaApp ? `Opening ${wallet.walletName}…` : own ? "Approve in your wallet…" : "Signing once…");
       const ruky = new RukyClient(wallet.conn, MINT);
       const coverId = BigInt(Date.now());
       const ixs = await ruky.ixOpenCover(owner, {
@@ -186,9 +186,10 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         perPeriodCap: BigInt(Math.ceil(Math.min(quote.perPeriodCap, budget) * 1e6)),
         budget: BigInt(Math.round(budget * 1e6)),
       });
-      const sig = await wallet.send(ixs, owner, () => setBusy("Confirming on devnet…"));
+      const venue = s.venue || undefined;
+      const sig = await wallet.send(ixs, owner, () => setBusy("Confirming on devnet…"), { kind: "open", venue });
       setBusy("Recording your cover…");
-      const res = await recordCover(sig, s.venue || undefined);
+      const res = await recordCover(sig, venue);
       if (!res.ok) throw new Error(res.error);
       router.push(`/c/${res.pubkey}?opened=1`);
     } catch (e) {

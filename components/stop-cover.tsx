@@ -34,7 +34,7 @@ export function StopCover({ cover, owner, closed }: { cover: string; owner: stri
       const ruky = new RukyClient(wallet.conn, MINT);
       const ownerPk = new PublicKey(owner);
       const ixs = await ruky.ixCloseCover(ownerPk, new PublicKey(cover));
-      const sig = await wallet.send(ixs, ownerPk);
+      const sig = await wallet.send(ixs, ownerPk, undefined, { kind: "close", cover });
       await markCoverClosed(cover, sig);
       router.refresh();
     } catch (e) {

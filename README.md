@@ -103,7 +103,7 @@ pnpm db:push                # create tables
 pnpm dev                    # http://localhost:3000
 ```
 
-Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors connect their own wallet (Phantom, Solflare, Backpack and any other Wallet Standard wallet; on phones, from inside the wallet app's browser) or use a test wallet kept in this browser. Either one is funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
+Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors connect their own wallet or use a test wallet kept in this browser. On desktop, any Wallet Standard wallet (Phantom, Solflare, Backpack…) connects in the browser. In a phone browser like iPhone Safari, Connect → Phantom or Solflare opens the wallet app through its deeplinks; you approve there and come back connected, and signing works the same way (`lib/client/deeplink.ts`). Either one is funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
 
 ### Environment
 

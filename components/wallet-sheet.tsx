@@ -6,15 +6,13 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { useWalletUi } from "@/lib/client/wallet-ui";
+import { DEEPLINK_WALLETS, type DeeplinkWallet } from "@/lib/client/deeplink";
 import { Acct, short } from "./ui";
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Wallet apps' in-app browsers, for phones where Safari/Chrome can't reach the wallet. */
-const OPEN_IN = [
-  { name: "Phantom", href: (url: string, ref: string) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}` },
-  { name: "Solflare", href: (url: string, ref: string) => `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}` },
-];
+/** Wallet apps reachable from a plain mobile browser (iPhone Safari) through deeplinks. */
+const APP_WALLETS: DeeplinkWallet[] = ["phantom", "solflare"];
 const INSTALL = [
   { name: "Phantom", href: "https://phantom.com/download" },
   { name: "Solflare", href: "https://solflare.com/download" },
@@ -27,10 +25,11 @@ export function WalletSheet({ error }: { error: string | null }) {
   const w = useRukyWallet();
   const [wantConnect, setWantConnect] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [env, setEnv] = useState<{ mobile: boolean; url: string; origin: string } | null>(null);
+  const [env, setEnv] = useState<{ mobile: boolean } | null>(null);
+  const [leaving, setLeaving] = useState<DeeplinkWallet | null>(null);
 
   useEffect(() => {
-    setEnv({ mobile: /iphone|ipad|ipod|android/i.test(navigator.userAgent), url: window.location.href, origin: window.location.origin });
+    setEnv({ mobile: /iphone|ipad|ipod|android/i.test(navigator.userAgent) });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && ui.hide();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -42,7 +41,12 @@ export function WalletSheet({ error }: { error: string | null }) {
   }, [picked, ext.connected, ui]);
 
   const connectView = wantConnect || !w.ready;
-  const detected = ext.wallets.filter((x) => x.readyState === WalletReadyState.Installed || x.readyState === WalletReadyState.Loadable);
+  // Injected wallets (desktop extensions, or a wallet's in-app browser) connect right here.
+  const installed = ext.wallets.filter((x) => x.readyState === WalletReadyState.Installed);
+  // Android's Mobile Wallet Adapter.
+  const loadable = ext.wallets.filter((x) => x.readyState === WalletReadyState.Loadable);
+  const detected = installed.length || !env?.mobile ? [...installed, ...loadable] : loadable;
+  const appButtons = !installed.length && env?.mobile;
 
   function pick(name: string) {
     setPicked(name);
@@ -51,8 +55,14 @@ export function WalletSheet({ error }: { error: string | null }) {
     else ext.select(name as Parameters<typeof ext.select>[0]);
   }
 
+  function pickApp(wallet: DeeplinkWallet) {
+    setLeaving(wallet);
+    ui.connectDeeplink(wallet);
+  }
+
   function pickTest() {
     if (ext.connected) void ext.disconnect();
+    if (ui.deeplink) ui.forgetDeeplink();
     ui.chooseTest();
     ui.hide();
   }
@@ -78,6 +88,26 @@ export function WalletSheet({ error }: { error: string | null }) {
 
               {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
 
+              {appButtons ? (
+                <div className="space-y-2">
+                  {APP_WALLETS.map((wl) => (
+                    <button
+                      key={wl}
+                      type="button"
+                      disabled={!!leaving}
+                      onClick={() => pickApp(wl)}
+                      className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
+                    >
+                      <span>{DEEPLINK_WALLETS[wl].name}</span>
+                      <span className="text-[12px] text-cream/70">{leaving === wl ? "Opening…" : "opens the app →"}</span>
+                    </button>
+                  ))}
+                  <p className="pt-1 font-mono text-[12px] leading-relaxed text-ink-mute">
+                    Your wallet app opens, you approve, and it brings you back here connected.
+                  </p>
+                </div>
+              ) : null}
+
               {detected.length ? (
                 <div className="space-y-2">
                   {detected.map((x) => {
@@ -98,22 +128,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                     );
                   })}
                 </div>
-              ) : env?.mobile ? (
-                <div className="space-y-3">
-                  <p className="text-[15px] leading-relaxed text-ink-soft">
-                    On a phone, wallets connect inside their own app. Open Ruky there and tap Connect again:
-                  </p>
-                  {OPEN_IN.map((o) => (
-                    <a
-                      key={o.name}
-                      href={o.href(env.url, env.origin)}
-                      className="flex h-[52px] w-full items-center justify-center rounded-[6px] bg-ink font-mono text-[15px] text-cream"
-                    >
-                      Open in {o.name}
-                    </a>
-                  ))}
-                </div>
-              ) : (
+              ) : !appButtons ? (
                 <div className="space-y-3">
                   <p className="text-[15px] leading-relaxed text-ink-soft">No wallet found in this browser. Install one, then reload this page:</p>
                   <div className="flex flex-wrap gap-2">
@@ -124,7 +139,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                     ))}
                   </div>
                 </div>
-              )}
+              ) : null}
 
               <div className="flex items-center gap-3 font-mono text-[12px] text-ink-mute">
                 <span className="dotted flex-1" />
@@ -209,8 +224,7 @@ export function WalletSheet({ error }: { error: string | null }) {
           )}
 
           <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
-            Ruky runs on Solana devnet with test money. Set your wallet to devnet first (Phantom: Settings → Developer Settings → Testnet Mode). If it
-            has no test mUSDC, Ruky gets some for it when you open a cover.
+            Ruky runs on Solana devnet with test money only. If your wallet has no test money, Ruky gets some for it when you open a cover.
           </p>
         </div>
       </div>
