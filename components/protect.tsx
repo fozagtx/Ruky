@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RukyClient } from "@/lib/solana/ruky-client";
-import { MINT, NoTestMoney, useBurnerWallet } from "@/lib/client/burner";
+import { MINT, NoTestMoney } from "@/lib/client/burner";
+import { useRukyWallet } from "@/lib/client/wallet";
+import { useWalletUi } from "@/lib/client/wallet-ui";
 import { getQuote, recordCover, type PositionInput, type QuoteResult } from "@/app/actions";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
 import { DemoRun } from "./demo-run";
@@ -49,7 +51,10 @@ function nextBoundary(periodSecs: number) {
 
 export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | null; spot: number | null; spotTime: number | null }) {
   const router = useRouter();
-  const wallet = useBurnerWallet();
+  const wallet = useRukyWallet();
+  const walletUi = useWalletUi();
+  /** "Open cover" was tapped with no wallet: continue once one is connected or chosen. */
+  const [pendingOpen, setPendingOpen] = useState(false);
   const [size, setSize] = useState("1000");
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [quote, setQuote] = useState<QuoteResult | null>(initial);
@@ -145,17 +150,32 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   const livePrice = quote?.spot ?? spot;
   const liveTime = quote?.spotTime ?? spotTime;
 
+  useEffect(() => {
+    if (!pendingOpen) return;
+    if (wallet.ready) {
+      setPendingOpen(false);
+      void open();
+    } else if (!walletUi.open) setPendingOpen(false); // sheet closed without choosing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingOpen, wallet.ready, walletUi.open]);
+
   async function open() {
     if (!quote || !input) return;
     setErr(null);
+    if (!wallet.ready) {
+      setPendingOpen(true);
+      wallet.showWallet();
+      return;
+    }
+    const own = wallet.kind === "wallet";
     try {
       const budget = Math.ceil(quote.budget * 1e6) / 1e6;
-      setBusy(wallet.publicKey ? "Checking your devnet wallet…" : "Creating your devnet wallet…");
-      const kp = await wallet.ensure(budget);
-      setBusy("Signing once…");
+      setBusy(own ? "Checking your wallet…" : wallet.publicKey ? "Checking your test wallet…" : "Creating your test wallet…");
+      const owner = await wallet.ensure(budget);
+      setBusy(own ? "Approve in your wallet…" : "Signing once…");
       const ruky = new RukyClient(wallet.conn, MINT);
       const coverId = BigInt(Date.now());
-      const ixs = await ruky.ixOpenCover(kp.publicKey, {
+      const ixs = await ruky.ixOpenCover(owner, {
         coverId,
         side: s.side,
         size: BigInt(Math.round(input.size * 1e6)),
@@ -166,7 +186,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         perPeriodCap: BigInt(Math.ceil(Math.min(quote.perPeriodCap, budget) * 1e6)),
         budget: BigInt(Math.round(budget * 1e6)),
       });
-      const sig = await wallet.send(kp, ixs);
+      const sig = await wallet.send(ixs, owner, () => setBusy("Confirming on devnet…"));
       setBusy("Recording your cover…");
       const res = await recordCover(sig, s.venue || undefined);
       if (!res.ok) throw new Error(res.error);

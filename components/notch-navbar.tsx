@@ -4,15 +4,15 @@
  * (github.com/Ashutoshx7/VengeanceUI, public/r/notch-navbar.json).
  * Ruky changes: brand tokens instead of zinc/black, no theme toggle (light only),
  * the ruky wordmark + DEVNET badge lead the bar, the page links sit in the notch with an active
- * state, and the wallet pill replaces the log in / sign up buttons (it reads "Demo" until
- * the visitor has a devnet wallet).
+ * state, and the wallet pill replaces the log in / sign up buttons (Connect until a
+ * wallet is in use, then its address; both open the wallet sheet).
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CandlestickChart, Menu, Shield, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
-import { useBurnerWallet } from "@/lib/client/burner";
+import { Activity, CandlestickChart, Menu, PlayCircle, Shield, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
+import { useRukyWallet } from "@/lib/client/wallet";
 import { Badge, short } from "./ui";
 
 interface Item {
@@ -25,6 +25,7 @@ const LEFT: Item[] = [
   { label: "Protect", href: "/", icon: Shield },
   { label: "My covers", href: "/me", icon: Wallet },
   { label: "Live", href: "/live", icon: Activity },
+  { label: "Demo", href: "/?demo=1", icon: PlayCircle },
 ];
 const RIGHT: Item[] = [
   { label: "Markets", href: "/markets", icon: CandlestickChart },
@@ -41,6 +42,7 @@ const Edge = ({ d }: { d: [string, string] }) => (
 );
 
 function isActive(path: string, href: string) {
+  if (href.includes("?")) return false;
   return href === "/" ? path === "/" : path.startsWith(href);
 }
 
@@ -63,25 +65,28 @@ function NavLink({ item, path }: { item: Item; path: string }) {
 }
 
 function WalletPill({ compact = false }: { compact?: boolean }) {
-  const { publicKey, balances } = useBurnerWallet();
-  // No devnet wallet until the first cover; until then the pill offers the no-wallet demo.
+  const { publicKey, balances, kind, showWallet } = useRukyWallet();
   if (!publicKey)
     return (
-      <Link
-        href="/?demo=1"
-        scroll={false}
-        className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream"
+      <button
+        type="button"
+        onClick={showWallet}
+        className="whitespace-nowrap rounded-full border border-ink bg-ink px-3 py-1 font-mono text-[12px] text-cream hover:bg-[#2b2822]"
       >
-        Demo
-      </Link>
+        {kind === "test" ? "Test wallet" : "Connect"}
+      </button>
     );
   return (
-    <Link href="/me" className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream">
+    <button
+      type="button"
+      onClick={showWallet}
+      className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream"
+    >
       {short(publicKey.toBase58())}
       {compact ? null : (
         <> · {balances ? balances.usdc.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "…"} mUSDC</>
       )}
-    </Link>
+    </button>
   );
 }
 

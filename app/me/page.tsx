@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useBurnerWallet } from "@/lib/client/burner";
+import { useRukyWallet } from "@/lib/client/wallet";
 import { Acct, Empty, PageHead, Sol, short, usd, usdc } from "@/components/ui";
 
 interface CoverRow {
@@ -20,7 +20,7 @@ interface CoverRow {
 const STATUS = { active: "Active", exhausted: "Finished", closed: "Stopped", stalled: "Waiting on price" } as const;
 
 export default function MePage() {
-  const { publicKey, balances, exportKey } = useBurnerWallet();
+  const { publicKey, balances, kind, walletName, exportTestKey, showWallet } = useRukyWallet();
   const [covers, setCovers] = useState<CoverRow[] | null>(null);
   const [showKey, setShowKey] = useState(false);
   const owner = publicKey?.toBase58();
@@ -46,12 +46,12 @@ export default function MePage() {
       <div className="max-w-[640px]">
         <PageHead
           eyebrow="My covers"
-          title="No covers yet"
-          sub="Your devnet wallet is created when you open your first cover. Want to see how it works first? Try the demo."
+          title="No wallet connected"
+          sub="Connect your wallet to see your covers, or use a test wallet kept in this browser. Want to see how it works first? Try the demo."
         />
-        <Link href="/" className="btn-ink h-[60px] w-full text-[17px]">
-          Protect a perp
-        </Link>
+        <button type="button" onClick={showWallet} className="btn-ink h-[60px] w-full text-[17px]">
+          Connect wallet
+        </button>
         <Link
           href="/?demo=1"
           className="mt-3 flex h-[56px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
@@ -68,7 +68,7 @@ export default function MePage() {
         title="Your covers and payouts"
         sub={
           <>
-            Devnet wallet <Acct addr={owner} /> · {balances ? `${balances.usdc.toFixed(2)} mUSDC · ${balances.sol.toFixed(4)} SOL` : "…"}
+            {kind === "wallet" ? walletName : "Test wallet"} <Acct addr={owner} /> · {balances ? `${balances.usdc.toFixed(2)} mUSDC · ${balances.sol.toFixed(4)} SOL` : "…"}
           </>
         }
       />
@@ -105,13 +105,15 @@ export default function MePage() {
           ))}
         </div>
       )}
-      <div className="mt-14 max-w-[640px] font-mono text-[12px] text-ink-mute">
-        <button type="button" className="underline underline-offset-4" onClick={() => setShowKey((v) => !v)}>
-          {showKey ? "Hide" : "Export"} devnet wallet key
-        </button>
-        {showKey ? <p className="mt-2 break-all rounded-[6px] border border-ink-line bg-cream p-3 text-ink">{exportKey()}</p> : null}
-        <p className="mt-2">This burner lives in this browser only. Devnet test money; never send real funds to it.</p>
-      </div>
+      {kind === "test" ? (
+        <div className="mt-14 max-w-[640px] font-mono text-[12px] text-ink-mute">
+          <button type="button" className="underline underline-offset-4" onClick={() => setShowKey((v) => !v)}>
+            {showKey ? "Hide" : "Export"} test wallet key
+          </button>
+          {showKey ? <p className="mt-2 break-all rounded-[6px] border border-ink-line bg-cream p-3 text-ink">{exportTestKey()}</p> : null}
+          <p className="mt-2">This test wallet lives in this browser only. Devnet test money; never send real funds to it.</p>
+        </div>
+      ) : null}
     </div>
   );
 }

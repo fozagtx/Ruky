@@ -127,8 +127,8 @@ export async function recordCover(
   return { ok: true, pubkey: coverKey.toBase58() };
 }
 
-/** Backup test money for a burner when the pm-AMM faucet is dry. Limits: config.testFunds. */
-export async function fundBurner(wallet: string, needUsdc: number): Promise<TestFundsResult> {
+/** Backup test money for a visitor's wallet when the pm-AMM faucet is dry. Limits: config.testFunds. */
+export async function fundWallet(wallet: string, needUsdc: number): Promise<TestFundsResult> {
   const ip = headers().get("x-forwarded-for")?.split(",")[0]?.trim() || null;
   try {
     return await sendTestFunds(wallet, needUsdc, ip);

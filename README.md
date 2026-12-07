@@ -13,7 +13,7 @@ Just want to see how it works? Press **Try the demo** on the home page. It plays
 ## How it works
 
 1. **You describe your perp.** Side (long or short), size and entry price. Pick how much of the downside to cover and how long each period lasts.
-2. **You sign once.** `open_cover` moves your budget into a vault owned by a program address (the Cover PDA). Nobody holds your keys.
+2. **You sign once** with your own wallet or a test wallet. `open_cover` moves your budget into a vault owned by a program address (the Cover PDA). Nobody holds your keys.
 3. **The keeper hedges every period.** It buys the opposite side on a pm-AMM market: "will SOL close above strike K at time T?" Long perps buy NO, short perps buy YES.
 4. **Resolution pays you.** At expiry the market resolves from the logged Pyth price. If your hedge won, `claim_and_roll` sends the payout straight to your wallet and buys the next period's hedge.
 5. **Stop any time.** `close_cover` returns the unspent budget and any open hedge tokens. It works even while the program is paused.
@@ -68,7 +68,7 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 
 | Route | What it shows |
 |---|---|
-| `/` | Protect: one input, live quote, open a cover with a burner wallet, or try the no-wallet demo (`/?demo=1`) |
+| `/` | Protect: one input, live quote, open a cover with your wallet (or a test wallet), or try the demo (`/?demo=1`) |
 | `/c/[pubkey]` | One cover: periods, hedges, payouts, every tx on Solscan |
 | `/me` | Your covers |
 | `/live` | Live keeper log (server-sent events) and the simulated demo book |
@@ -103,7 +103,7 @@ pnpm db:push                # create tables
 pnpm dev                    # http://localhost:3000
 ```
 
-Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors get a burner wallet in the browser, funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
+Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors connect their own wallet (Phantom, Solflare, Backpack and any other Wallet Standard wallet; on phones, from inside the wallet app's browser) or use a test wallet kept in this browser. Either one is funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
 
 ### Environment
 

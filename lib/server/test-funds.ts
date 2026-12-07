@@ -11,7 +11,7 @@ import { sendOnce } from "@/lib/keeper/tx";
 
 /**
  * Backup faucet. The pm-AMM devnet faucet has a daily cap; when it is dry, the
- * builder wallet sends a visitor's burner just enough devnet SOL and mUSDC to
+ * builder wallet sends a visitor's wallet just enough devnet SOL and mUSDC to
  * open the cover they asked for. Limits are in config.testFunds.
  */
 const EVENT = "test-funds";
@@ -56,7 +56,7 @@ export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | 
     } catch {
       return { ok: false, error: "Not a wallet address." };
     }
-    // Burners are ordinary keypairs; refuse program addresses.
+    // Test and connected wallets are ordinary keypairs; refuse program addresses.
     if (!PublicKey.isOnCurve(wallet.toBytes())) return { ok: false, error: "Not a wallet address." };
     if (!Number.isFinite(needUsdc) || needUsdc <= 0) return { ok: false, error: "Nothing to fund." };
 
