@@ -7,12 +7,15 @@ import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { useWalletUi } from "@/lib/client/wallet-ui";
 import { DEEPLINK_WALLETS, type DeeplinkWallet } from "@/lib/client/deeplink";
+import { WALLET_APPS } from "@/lib/client/wallet-apps";
 import { Acct, short } from "./ui";
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Wallet apps reachable from a plain mobile browser (iPhone Safari) through deeplinks. */
+/** Wallet apps that connect from a plain mobile browser (iPhone Safari) through deeplinks. */
 const APP_WALLETS: DeeplinkWallet[] = ["phantom", "solflare"];
+/** Every other wallet app: open Ruky inside its own browser and connect there. */
+const OTHER_APPS = WALLET_APPS.filter((a) => !APP_WALLETS.some((w) => DEEPLINK_WALLETS[w].name === a.name));
 const INSTALL = [
   { name: "Phantom", href: "https://phantom.com/download" },
   { name: "Solflare", href: "https://solflare.com/download" },
@@ -27,9 +30,12 @@ export function WalletSheet({ error }: { error: string | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [env, setEnv] = useState<{ mobile: boolean } | null>(null);
   const [leaving, setLeaving] = useState<DeeplinkWallet | null>(null);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
 
   useEffect(() => {
-    setEnv({ mobile: /iphone|ipad|ipod|android/i.test(navigator.userAgent) });
+    const ua = navigator.userAgent;
+    // iPadOS reports itself as a Mac; touch gives it away.
+    setEnv({ mobile: /iphone|ipad|ipod|android/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && ui.hide();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -58,6 +64,13 @@ export function WalletSheet({ error }: { error: string | null }) {
   function pickApp(wallet: DeeplinkWallet) {
     setLeaving(wallet);
     ui.connectDeeplink(wallet);
+  }
+
+  function copyLink() {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => setCopied("yes"))
+      .catch(() => setCopied("failed"));
   }
 
   function pickTest() {
@@ -108,6 +121,32 @@ export function WalletSheet({ error }: { error: string | null }) {
                 </div>
               ) : null}
 
+              {appButtons ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="font-mono text-[13px] text-ink">Another wallet app?</p>
+                    <p className="mt-1 text-[14px] leading-relaxed text-ink-soft">
+                      Ruky opens inside the app&apos;s own browser. Tap Connect there and pick your wallet.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {OTHER_APPS.map((a) => (
+                      <a key={a.name} href={a.href(window.location.href)} className="chip">
+                        {a.name} ↗
+                      </a>
+                    ))}
+                  </div>
+                  <p className="text-[14px] leading-relaxed text-ink-soft">
+                    Any other Solana wallet:{" "}
+                    <button type="button" className="link" onClick={copyLink}>
+                      {copied === "yes" ? "link copied" : "copy this page's link"}
+                    </button>{" "}
+                    and open it in the wallet&apos;s browser.
+                  </p>
+                  {copied === "failed" ? <p className="break-all font-mono text-[12px] text-ink">{window.location.href}</p> : null}
+                </div>
+              ) : null}
+
               {detected.length ? (
                 <div className="space-y-2">
                   {detected.map((x) => {
@@ -130,7 +169,9 @@ export function WalletSheet({ error }: { error: string | null }) {
                 </div>
               ) : !appButtons ? (
                 <div className="space-y-3">
-                  <p className="text-[15px] leading-relaxed text-ink-soft">No wallet found in this browser. Install one, then reload this page:</p>
+                  <p className="text-[15px] leading-relaxed text-ink-soft">
+                    No Solana wallet found in this browser. Any wallet works: install one (or turn on its extension), then reload this page.
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {INSTALL.map((o) => (
                       <a key={o.name} href={o.href} target="_blank" rel="noreferrer" className="chip">

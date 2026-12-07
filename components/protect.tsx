@@ -9,7 +9,7 @@ import { useWalletUi } from "@/lib/client/wallet-ui";
 import { getQuote, recordCover, type PositionInput, type QuoteResult } from "@/app/actions";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
 import { DemoRun } from "./demo-run";
-import { Slip, Sol, usd } from "./ui";
+import { Pyth, Slip, Sol, usd } from "./ui";
 
 type Side = "long" | "short";
 interface Settings {
@@ -217,7 +217,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             <span className="h-[7px] w-[7px] rounded-full bg-violet" />
           </span>
           <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{livePrice ? usd(livePrice) : "…"}</b>
-          {liveTime && now !== null ? <span>· Pyth, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
+          {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
         </p>
       </div>
 

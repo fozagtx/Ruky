@@ -1,8 +1,10 @@
 "use client";
 /**
  * Wallet connection for the whole app:
- *  - Solana wallet adapter: Wallet Standard finds Phantom, Solflare, Backpack… in a
- *    desktop browser or a wallet's in-app browser; Android adds Mobile Wallet Adapter.
+ *  - Solana wallet adapter: Wallet Standard finds every Solana wallet that supports it
+ *    (Phantom, Solflare, Backpack and most others) in a desktop browser or a
+ *    wallet's in-app browser; Coinbase Wallet and Trust Wallet are added for their older
+ *    injected providers; Android adds Mobile Wallet Adapter.
  *  - Phantom / Solflare deeplinks for plain mobile browsers like iPhone Safari
  *    (lib/client/deeplink.ts). This component finishes those return trips.
  *  - The connect/account sheet and the "use a test wallet" choice.
@@ -11,6 +13,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useRouter } from "next/navigation";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import type { WalletError } from "@solana/wallet-adapter-base";
+import { CoinbaseWalletAdapter } from "@solana/wallet-adapter-coinbase";
+import { TrustWalletAdapter } from "@solana/wallet-adapter-trust";
 import { Connection } from "@solana/web3.js";
 import { config } from "@/lib/config";
 import { WalletUiContext, type WalletUi } from "@/lib/client/wallet-ui";
@@ -117,6 +121,9 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
     [open, testChosen, deeplink],
   );
 
+  // Wallets that also register through Wallet Standard are shown once (the library dedupes by name).
+  const wallets = useMemo(() => [new CoinbaseWalletAdapter(), new TrustWalletAdapter()], []);
+
   const onError = useCallback((e: WalletError) => {
     const msg = e.message || e.name;
     setError(cancelled(msg) ? "You cancelled it in your wallet." : msg);
@@ -124,7 +131,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider endpoint={config.rpcUrl}>
-      <WalletProvider wallets={[]} autoConnect onError={onError} localStorageKey="ruky-wallet-name">
+      <WalletProvider wallets={wallets} autoConnect onError={onError} localStorageKey="ruky-wallet-name">
         <WalletUiContext.Provider value={ui}>
           {children}
           {open ? <WalletSheet error={error} /> : null}
