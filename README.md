@@ -4,6 +4,8 @@
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets and settled from the Pyth SOL/USD price. Runs on **Solana devnet** with test money (mUSDC).
 
+Just want to see how it works? Press **Try the demo · no wallet** on the home page. It plays your exact cover period by period on paper: no wallet, no faucet, nothing signed.
+
 > Protection is partial and not guaranteed. Devnet only.
 
 ---
@@ -39,6 +41,7 @@ The keeper is a hot key. The program limits what it can do:
 - **One open hedge per cover.** Payouts go only to the owner's own token account.
 - **Circuit breaker.** After 3 failed keeper transactions in a row, the keeper calls `set_paused(true)` and stops. Only the admin key, kept offline, can unpause.
 - **Withdraw is never blocked.** `close_cover` works while paused.
+- **Backup test money is capped.** When the pm-AMM faucet is dry, the builder wallet funds a visitor's burner itself (devnet only): at most 150 mUSDC and 0.02 SOL per wallet per day, 2 wallets per visitor, 12 a day in total, and never below the reserve the keeper needs to seed markets. Limits are in `lib/config.ts` (`testFunds`). Each top-up is logged on `/live`.
 
 Known limits (also on `/how`):
 - An unhedged gap of about 30 to 60 seconds between one market's expiry and the next buy.
@@ -52,7 +55,7 @@ Known limits (also on `/how`):
 programs/ruky-cover   Anchor program (vault + CPI into pm-AMM)
 app/                  Next.js 14 pages, server actions, API routes
 lib/keeper/           Keeper: price logger, market factory, hedger, resolver, roller, demo book, reclaimer
-lib/hedge/            Hedge math and pm-AMM quoting (simulates the real tx before sending)
+lib/hedge/            Hedge math, pm-AMM quoting (simulates the real tx before sending), the no-wallet demo
 lib/solana/           Program clients, PDAs, Pyth decoding
 lib/db/               Drizzle schema (Neon Postgres)
 scripts/              Build, devnet init, end-to-end check
@@ -65,7 +68,7 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 
 | Route | What it shows |
 |---|---|
-| `/` | Protect: one input, live quote, open a cover with a burner wallet |
+| `/` | Protect: one input, live quote, open a cover with a burner wallet, or try the no-wallet demo (`/?demo=1`) |
 | `/c/[pubkey]` | One cover: periods, hedges, payouts, every tx on Solscan |
 | `/me` | Your covers |
 | `/live` | Live keeper log (server-sent events) and the simulated demo book |
@@ -100,7 +103,7 @@ pnpm db:push                # create tables
 pnpm dev                    # http://localhost:3000
 ```
 
-Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors get a burner wallet in the browser, funded from the pm-AMM devnet faucet.
+Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors get a burner wallet in the browser, funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
 
 ### Environment
 

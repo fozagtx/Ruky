@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { config } from "@/lib/config";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RukyClient } from "@/lib/solana/ruky-client";
-import { MINT, useBurnerWallet } from "@/lib/client/burner";
+import { MINT, NoTestMoney, useBurnerWallet } from "@/lib/client/burner";
 import { getQuote, recordCover, type PositionInput, type QuoteResult } from "@/app/actions";
+import type { DemoSetup } from "@/lib/hedge/demo-sim";
+import { DemoRun } from "./demo-run";
 import { Slip, Sol, usd } from "./ui";
 
 type Side = "long" | "short";
@@ -54,7 +56,11 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [adjust, setAdjust] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<{ text: string; detail?: string; noMoney: boolean } | null>(null);
+  const [demo, setDemo] = useState<DemoSetup | null>(null);
+  const params = useSearchParams();
+  const askedForDemo = params.get("demo") === "1";
+  const ctaRef = useRef<HTMLDivElement>(null);
   const [, startTransition] = useTransition();
   // null until mounted: anything clock- or timezone-dependent renders client-side only (no hydration mismatch).
   const [now, setNow] = useState<number | null>(null);
@@ -96,6 +102,42 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     };
   }, [refreshQuote]);
 
+  /** Freeze the current quote and settings into a paper cover. */
+  const startDemo = useCallback((): boolean => {
+    if (!quote || !input) return false;
+    setDemo({
+      side: s.side,
+      size: input.size,
+      entry: quote.entry,
+      spot: quote.spot,
+      strike: quote.strike,
+      sd: quote.sd,
+      tokens: quote.tokens,
+      premium: quote.premium,
+      perPeriodCap: quote.perPeriodCap,
+      budget: quote.budget,
+      periods: s.periods,
+      periodSecs: s.periodSecs,
+      startTs: Math.floor(Date.now() / 60_000) * 60,
+    });
+    return true;
+  }, [quote, input, s.side, s.periods, s.periodSecs]);
+
+  // The navbar's "Try demo" links here with ?demo=1: open once per visit of that link.
+  const demoLinkHandled = useRef(false);
+  useEffect(() => {
+    if (!askedForDemo) {
+      demoLinkHandled.current = false;
+      return;
+    }
+    if (!demoLinkHandled.current && startDemo()) demoLinkHandled.current = true;
+  }, [askedForDemo, startDemo]);
+
+  const closeDemo = useCallback(() => {
+    setDemo(null);
+    if (askedForDemo) router.replace("/", { scroll: false });
+  }, [askedForDemo, router]);
+
   const { every, span } = cadence(s.periodSecs, s.periods);
   const k = quote?.strike;
   const verb = s.side === "long" ? "drops to" : "rises past";
@@ -130,7 +172,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
       if (!res.ok) throw new Error(res.error);
       router.push(`/c/${res.pubkey}?opened=1`);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(e instanceof NoTestMoney ? { text: e.message, detail: e.detail, noMoney: true } : { text: (e as Error).message, noMoney: false });
       setBusy(null);
     }
   }
@@ -189,7 +231,20 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         </p>
       </Slip>
 
-      <div className="min-w-0 [grid-area:cta] lg:pt-24">{renderCta()}</div>
+      <div ref={ctaRef} className="min-w-0 [grid-area:cta] lg:pt-24">
+        {renderCta()}
+      </div>
+
+      {demo ? (
+        <DemoRun
+          setup={demo}
+          onClose={closeDemo}
+          onOpenReal={() => {
+            closeDemo();
+            ctaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}
+        />
+      ) : null}
 
       {adjust ? (
         <AdjustSheet
@@ -262,9 +317,32 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             Hedge price above 0.80. Try a longer period or less cover
           </p>
         ) : null}
-        {err ? <p className="mt-4 font-mono text-[13px] text-error">{err}</p> : null}
+        <button
+          type="button"
+          className="mt-3 flex h-[56px] w-full items-center justify-center gap-2 rounded-[6px] border border-ink bg-cream font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream disabled:cursor-not-allowed disabled:opacity-50 sm:h-[60px] sm:text-[16px]"
+          disabled={!quote || !input}
+          onClick={() => startDemo()}
+        >
+          Try the demo · no wallet
+        </button>
+        {err ? (
+          <div className="mt-4 font-mono text-[13px] leading-relaxed">
+            <p className="text-error">{err.text}</p>
+            {err.detail ? <p className="mt-1 text-[12px] text-ink-soft">{err.detail}</p> : null}
+            {err.noMoney ? (
+              <p className="mt-2 text-ink">
+                You can still{" "}
+                <button type="button" className="link" onClick={() => startDemo()}>
+                  run this exact cover in the demo
+                </button>
+                , no wallet needed.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <p className="mt-5 font-mono text-[13px] leading-relaxed text-ink-soft">
-          One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC into your vault. Only you can withdraw. Ruky doesn&apos;t touch your perp.
+          One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC of devnet test money into your vault. Only you can withdraw. Ruky doesn&apos;t touch
+          your perp. The demo plays the same cover on paper: nothing is signed or spent.
         </p>
       </div>
     );

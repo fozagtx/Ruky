@@ -12,4 +12,17 @@ export const config = {
   seedUsdc: 50,
   dailySeedCapUsdc: 1500,
   maxMarketsPerHour: 24,
+  /**
+   * Backup test money: when the pm-AMM faucet is dry, the builder wallet funds a
+   * visitor's burner itself. Devnet only, and never below the reserve the keeper
+   * needs to seed markets.
+   */
+  testFunds: {
+    maxUsdcPerWallet: 150,
+    solPerWallet: 0.02,
+    claimsPerDay: 12,
+    claimsPerIpPerDay: 2,
+    builderReserveUsdc: 300,
+    builderReserveSol: 0.5,
+  },
 } as const;

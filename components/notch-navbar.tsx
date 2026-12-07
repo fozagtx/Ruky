@@ -4,7 +4,8 @@
  * (github.com/Ashutoshx7/VengeanceUI, public/r/notch-navbar.json).
  * Ruky changes: brand tokens instead of zinc/black, no theme toggle (light only),
  * the ruky wordmark + DEVNET badge lead the bar, the page links sit in the notch with an active
- * state, and the wallet pill replaces the log in / sign up buttons.
+ * state, and the wallet pill replaces the log in / sign up buttons (it reads "Try demo" until
+ * the visitor has a devnet wallet).
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -63,11 +64,16 @@ function NavLink({ item, path }: { item: Item; path: string }) {
 
 function WalletPill({ compact = false }: { compact?: boolean }) {
   const { publicKey, balances } = useBurnerWallet();
+  // No devnet wallet until the first cover; until then the pill offers the no-wallet demo.
   if (!publicKey)
     return (
-      <span className="whitespace-nowrap rounded-full border border-ink-line px-3 py-1 font-mono text-[12px] text-ink-mute">
-        no wallet yet
-      </span>
+      <Link
+        href="/?demo=1"
+        scroll={false}
+        className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream"
+      >
+        Try demo
+      </Link>
     );
   return (
     <Link href="/me" className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream">

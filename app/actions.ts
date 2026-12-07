@@ -1,5 +1,6 @@
 "use server";
 import { PublicKey } from "@solana/web3.js";
+import { headers } from "next/headers";
 import { config } from "@/lib/config";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { budgetFor, initialPriceBps, payoffSeries, plan, stdDev, strike } from "
 import { amountForTokens, freshReserves } from "@/lib/hedge/pm-amm-helpers";
 import { RUKY_PROGRAM_ID } from "@/lib/solana/constants";
 import { syncCoverRow } from "@/lib/keeper/covers";
+import { sendTestFunds, type TestFundsResult } from "@/lib/server/test-funds";
 import idl from "@/lib/solana/idl/ruky_cover.json";
 
 const PositionInput = z.object({
@@ -123,4 +125,15 @@ export async function recordCover(
   const v = venue?.trim().slice(0, 40);
   if (v) await db.update(schema.covers).set({ venue: v }).where(eq(schema.covers.pubkey, coverKey.toBase58()));
   return { ok: true, pubkey: coverKey.toBase58() };
+}
+
+/** Backup test money for a burner when the pm-AMM faucet is dry. Limits: config.testFunds. */
+export async function fundBurner(wallet: string, needUsdc: number): Promise<TestFundsResult> {
+  const ip = headers().get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+  try {
+    return await sendTestFunds(wallet, needUsdc, ip);
+  } catch (e) {
+    console.error("[test-funds]", e);
+    return { ok: false, error: "Ruky's backup test money couldn't be sent. Try again in a minute." };
+  }
 }
