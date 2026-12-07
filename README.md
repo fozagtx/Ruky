@@ -54,8 +54,8 @@ The keeper is a hot key. The program limits what it can do:
 - **Caps on every buy:** at most `min(per_period_cap, budget_left)`. Price at most 0.80 per token (`min_out * 0.80 >= amount_in`). The direction is fixed by your side.
 - **Only Ruky-made markets:** `market.authority` must equal the configured market authority, and expiry must fall inside the current period.
 - **One open hedge per cover.** Payouts go only to the owner's own token account.
-- **Circuit breaker.** After 3 failed keeper transactions in a row, the keeper calls `set_paused(true)` and stops. Only the admin key, kept offline, can unpause.
-- **Withdraw is never blocked.** `close_cover` works while paused.
+- **Circuit breaker.** After 3 failed keeper transactions in a row, the keeper calls `set_paused(true)` and stops. While paused, buys, rolls and payouts all wait. Only the admin key, kept offline, can unpause.
+- **Withdraw is never blocked.** `close_cover` works while paused. It only moves tokens out of the cover's own vault and never calls pm-AMM, so it works even if pm-AMM breaks.
 
 Known limits (also on `/how`):
 - An unhedged gap of about 30 to 60 seconds between one market's expiry and the next buy.
@@ -71,9 +71,28 @@ At each expiry the keeper:
 2. Rejects it if Pyth's confidence band is wider than 1% of the price, or if it differs from Coinbase by more than 1%.
 3. If it passes, calls `resolve_market`. YES wins only if the price is strictly above the strike. If no sample passes within 10 minutes, the market stays unresolved. Ruky never guesses.
 
-Every resolution is stored with the sample it used and shown on `/markets`, so it can be checked against Pyth's price history. But nothing on-chain checks it: pm-AMM and the Ruky program accept whatever the builder key signs. So settlement is **priced by Pyth but trusted to Ruky**. Pyth does not enforce it.
+Every resolution is stored with the sample it used. `/verify` re-checks each one with the same rules (from `lib/keeper/rules.ts`) and shows the result, so it can be compared with Pyth's price history. But nothing on-chain checks it: pm-AMM and the Ruky program accept whatever the builder key signs. So settlement is **priced by Pyth but trusted to Ruky**. Pyth does not enforce it.
 
 **Next step (not built):** make the market authority a Ruky program address, and resolve through a Ruky instruction that verifies a signed Pyth price update on-chain before it calls `resolve_market` by CPI. The builder key could then no longer choose the outcome.
+
+### When something fails
+
+- **No valid price.** The market stays unresolved for good. Covers holding it stop rolling and show "waiting on price". The owner can stop the cover and get the unspent budget back, but that period's hedge tokens can't be redeemed until the market is resolved.
+- **No dispute process.** Neither Ruky nor pm-AMM has a dispute window or a permissionless fallback. pm-AMM's README lists admin-only resolution as a known limitation.
+- **A hedge buy fails.** Nothing is spent. The keeper retries on the next 10-second tick, or skips the period if the hedge would cost more than the price cap or the budget has run out.
+- **A rollover fails.** The payout settles on its own (`settle_hedge`) and the next hedge is bought on a later tick. Until then the cover has no hedge.
+- **Repeated failures.** The circuit breaker above pauses the program. Owners can still stop their covers, and any winning hedge tokens they get back can be redeemed on pm-AMM with `claim_winnings`.
+
+Every warning and error the keeper logs is listed on `/verify` with what happens next.
+
+### Upgrades, audits and test money
+
+- **Ruky program:** upgradeable by one key, the admin key `6BCrSfDJENTL1JuigzuzpsYNqXZHb8Kv4LtEyUgjmiPt`, which is also the config admin. An upgrade could change every rule above.
+- **pm-AMM program:** upgradeable by its own single key, `ETGKSFc7KMu32foPegEGiqFiDX3B2bPXhiFhvm8K7R6Y`, held by pm-AMM's team. pm-AMM's README says this is not mainnet-grade.
+- **No audit.** Ruky has not had a third-party audit.
+- **mUSDC is not USDC.** It is a devnet test token from pm-AMM's faucet, with no value.
+
+Before mainnet, Ruky's admin key would move to a multisig with a timelock, and pm-AMM would need to do the same with its key. `/verify` reads all of these keys live from the chain.
 
 ---
 
@@ -92,6 +111,21 @@ tests/                Unit tests (vitest) and program tests (local validator)
 
 Ruky uses pm-AMM in two places. Off-chain, `@pm-amm/sdk` 0.2.0 does quoting, market creation, seeding and resolution. On-chain, the Ruky program calls pm-AMM's `swap` and `claim_winnings` by CPI, generated from `idls/pm_amm.json` with `declare_program!`.
 
+### Market lifecycle
+
+| Step | Instruction | Signed by | Program |
+|---|---|---|---|
+| Create | `initialize_market` | builder | pm-AMM |
+| Seed (opens trading) | `deposit_liquidity`, 50 mUSDC | builder | pm-AMM |
+| Hedge | `buy_hedge` → `swap` (CPI) | keeper | Ruky → pm-AMM |
+| Expire | none | | |
+| Resolve | `resolve_market`, side from Pyth | builder | pm-AMM |
+| Settle and roll | `claim_and_roll` → `claim_winnings` + `swap` (CPI), or `settle_hedge` | keeper | Ruky → pm-AMM |
+| Recover seed | `claim_lp_residuals`, `claim_winnings` | builder | pm-AMM |
+| Stop, any time | `close_cover` | owner | Ruky |
+
+`/verify` shows one real market through every step, with each transaction linked. On Solscan, a hedge buy logs `Instruction: BuyHedge` followed by an inner `Instruction: Swap`, and a payout logs `ClaimAndRoll` or `SettleHedge` with an inner `ClaimWinnings`.
+
 One Node process runs the site, the API and the keeper. The keeper starts from `instrumentation.ts` and ticks every 10 seconds in this order: price, resolve, roll, hedge, demo, reclaim. A lease row in Postgres makes sure only one instance acts as leader. Every transaction goes through `sendOnce`, which stores the signed bytes first, so a restart never double-spends.
 
 ### Pages
@@ -105,6 +139,7 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 | `/markets` | Every pm-AMM market Ruky created, with seed, resolution and txs |
 | `/traction` | Covers, volume, premiums, payouts, creator fees |
 | `/how` | The math, the guards and the limits |
+| `/verify` | Every resolution re-checked against the rules, hedge status, keeper alerts, one market's full lifecycle, and who holds which key (read live) |
 
 The demo book on `/live` holds **simulated** paper perps. Each one is hedged with a **real** devnet swap from the builder wallet, so the market activity is real even when no users are around.
 
@@ -119,6 +154,9 @@ The demo book on `/live` holds **simulated** paper perps. Each one is hedged wit
 | pm-AMM program | [`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`](https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet) |
 | mUSDC (collateral) | [`3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`](https://solscan.io/account/3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ?cluster=devnet) |
 | Pyth SOL/USD | [`7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE`](https://solscan.io/account/7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE?cluster=devnet) |
+| Keeper key | [`2NS8zKL8dw3gcQEMRk9dDmo53QiZ7ZHEQ7zbS2bg9kZQ`](https://solscan.io/account/2NS8zKL8dw3gcQEMRk9dDmo53QiZ7ZHEQ7zbS2bg9kZQ?cluster=devnet) |
+| Builder key (market authority) | [`H5BfcPHpv4foApHhepNpaFPFWrQo1nycaxywfA4XmKqe`](https://solscan.io/account/H5BfcPHpv4foApHhepNpaFPFWrQo1nycaxywfA4XmKqe?cluster=devnet) |
+| Admin key (Ruky upgrade authority) | [`6BCrSfDJENTL1JuigzuzpsYNqXZHb8Kv4LtEyUgjmiPt`](https://solscan.io/account/6BCrSfDJENTL1JuigzuzpsYNqXZHb8Kv4LtEyUgjmiPt?cluster=devnet) |
 
 ---
 

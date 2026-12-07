@@ -9,10 +9,8 @@ import { ata } from "@/lib/solana/ruky-client";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
 import { resolutionSample } from "./price-logger";
+import { GIVE_UP_SECS } from "./rules";
 import { sendOnce } from "./tx";
-
-/** Give up on a market with no valid sample this long after expiry (it stays unresolved). */
-const GIVE_UP_SECS = 600;
 
 /** Resolve expired Ruky markets from the logged Pyth price. YES wins only if price > K. */
 export async function runResolver(): Promise<void> {

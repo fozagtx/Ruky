@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CandlestickChart, Menu, Shield, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
+import { Activity, CandlestickChart, Menu, Shield, ShieldCheck, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useBurnerWallet } from "@/lib/client/burner";
 import { Badge, short } from "./ui";
 
@@ -28,6 +28,7 @@ const LEFT: Item[] = [
 const RIGHT: Item[] = [
   { label: "Markets", href: "/markets", icon: CandlestickChart },
   { label: "Traction", href: "/traction", icon: TrendingUp },
+  { label: "Verify", href: "/verify", icon: ShieldCheck },
 ];
 
 const CREAM = "#F2ECE0";

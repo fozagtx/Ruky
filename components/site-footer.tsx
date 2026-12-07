@@ -11,6 +11,7 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
       { label: "Live", href: "/live" },
       { label: "Markets", href: "/markets" },
       { label: "Traction", href: "/traction" },
+      { label: "Verify", href: "/verify" },
     ],
   },
   {

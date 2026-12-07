@@ -5,6 +5,7 @@ import { PYTH_SOL_USD_FEED } from "@/lib/solana/constants";
 import { readCoinbaseSol, readPythPrice } from "@/lib/solana/pyth";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
+import { RESOLVE_RULES } from "./rules";
 
 /** Every 10 s: one Pyth push-feed sample, plus a Coinbase cross-check sample. */
 export async function logPrices(): Promise<void> {
@@ -43,9 +44,7 @@ export async function freshSpot(maxAgeSecs = 120): Promise<number | null> {
   return Math.floor(Date.now() / 1000) - s.publishTime <= maxAgeSecs ? s.price : null;
 }
 
-/** Resolution sample rules (spec §6.4): last Pyth publish at or before end_ts. */
-export const RESOLVE_RULES = { maxStaleSecs: 60, maxConfRatio: 0.01, maxCoinbaseDiff: 0.01 } as const;
-
+/** Resolution sample (rules in ./rules.ts): last Pyth publish at or before end_ts. */
 export async function resolutionSample(endTs: number) {
   const pyth = await db.query.priceSamples.findFirst({
     where: and(
@@ -64,8 +63,8 @@ export async function resolutionSample(endTs: number) {
     where: and(
       eq(schema.priceSamples.asset, "SOL"),
       eq(schema.priceSamples.source, "coinbase"),
-      lte(schema.priceSamples.publishTime, endTs + 30),
-      gte(schema.priceSamples.publishTime, endTs - 60),
+      lte(schema.priceSamples.publishTime, endTs + RESOLVE_RULES.coinbaseAfterSecs),
+      gte(schema.priceSamples.publishTime, endTs - RESOLVE_RULES.coinbaseBeforeSecs),
     ),
     orderBy: desc(schema.priceSamples.publishTime),
   });

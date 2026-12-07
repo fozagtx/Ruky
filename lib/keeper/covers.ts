@@ -1,6 +1,6 @@
 import "server-only";
 import { PublicKey } from "@solana/web3.js";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { isLong, type CoverAccount } from "@/lib/solana/ruky-client";
 import { stdDev, strike as strikeFor } from "@/lib/hedge/math";
@@ -48,10 +48,11 @@ export async function syncCoverRow(pubkey: PublicKey, c: CoverAccount, openSig =
 
 export async function markClosed(pubkey: string) {
   await db.update(schema.covers).set({ status: "closed" }).where(eq(schema.covers.pubkey, pubkey));
+  // Only the hedge still open goes back to the owner; settled ones keep their result.
   await db
     .update(schema.hedges)
     .set({ status: "returned" })
-    .where(eq(schema.hedges.cover, pubkey));
+    .where(and(eq(schema.hedges.cover, pubkey), eq(schema.hedges.status, "open")));
 }
 
 /** All covers on chain for this program (small set on devnet). */

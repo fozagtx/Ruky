@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PRICE_CAP, SIGMA_PER_HOUR, SWAP_FEE, payoffSeries, plan } from "@/lib/hedge/math";
 import { PayoffChart } from "@/components/payoff-chart";
 import { PageHead, Slip, usd } from "@/components/ui";
@@ -80,6 +81,9 @@ export default function HowPage() {
             <li>There is a short unhedged gap (about 30–60 s) between one expiry and the next buy.</li>
             <li>Resolution is trusted, not enforced on-chain. pm-AMM has no oracle, so Ruky&apos;s builder wallet resolves its own markets from Pyth. Every resolution links the Pyth sample it used.</li>
             <li>Devnet only. mUSDC is test money.</li>
+            <li>
+              Every resolution, permission and failure is laid out on <Link href="/verify" className="tx">Verify</Link>.
+            </li>
           </ul>
         </div>
       </section>
