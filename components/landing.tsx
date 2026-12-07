@@ -226,7 +226,7 @@ const FAQ: [string, string][] = [
   ["How much of my loss does it cover?", "You choose 25 to 100% of the loss at a reference stop 1.5 standard deviations away. The default is 75%. It is partial protection, not a guarantee: a move that stops just short of the strike isn't paid."],
   ["Who decides the outcome at expiry?", "Ruky does, from Pyth. pm-AMM has no oracle: whoever creates a market resolves it, and Ruky creates its own. Ruky uses the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no sample qualifies, the market stays unresolved instead of guessed. Nothing on-chain enforces this, so each resolution links the Pyth sample it used for you to check."],
   ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
-  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Your wallet is a burner kept in this browser, created when you open your first cover."],
+  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Connect Solflare or another Solana wallet set to devnet, or use a demo wallet kept in this browser. Either gets test mUSDC from the pm-AMM faucet."],
 ];
 
 export function Faq({ id = "faq" }: { id?: string }) {

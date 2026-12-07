@@ -132,7 +132,7 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 
 | Route | What it shows |
 |---|---|
-| `/` | Protect: one input, live quote, open a cover with a burner wallet |
+| `/` | Protect: one input, live quote, open a cover with Solflare, any installed Solana wallet, or a demo wallet |
 | `/c/[pubkey]` | One cover: periods, hedges, payouts, every tx on Solscan |
 | `/me` | Your covers |
 | `/live` | Live keeper log (server-sent events) and the simulated demo book |
@@ -171,7 +171,17 @@ pnpm db:push                # create tables
 pnpm dev                    # http://localhost:3000
 ```
 
-Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors get a burner wallet in the browser, funded from the pm-AMM devnet faucet.
+The keeper runs inside the server process (`config.keeperEnabled` in `lib/config.ts`). It needs `KEEPER_SECRET` and `BUILDER_SECRET`; without them the site still serves pages and logs keeper errors.
+
+### Wallets
+
+Ruky runs on Solana devnet. The wallet button offers:
+
+- **Solflare** (recommended). It works with or without its extension: the extension if installed, otherwise Solflare's web wallet on devnet, and on a phone it opens Ruky inside the Solflare app.
+- **Any other installed Solana wallet** (Phantom, Backpack, ...), found through Wallet Standard the same way pm-AMM's own app finds them. Switch the wallet to devnet first (Phantom: Settings → Developer settings → Testnet mode).
+- **A demo wallet**: a keypair kept in this browser's localStorage, for people without a wallet. Devnet only.
+
+Any wallet low on funds is topped up once from the pm-AMM devnet faucet (test mUSDC and SOL; one claim per wallet per hour). Opening a cover is one signature; stopping one is another.
 
 ### Environment
 

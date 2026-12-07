@@ -11,7 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Activity, CandlestickChart, Menu, Shield, ShieldCheck, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
-import { useBurnerWallet } from "@/lib/client/burner";
+import { useRukyWallet } from "@/lib/client/wallet";
 import { Badge, short } from "./ui";
 
 interface Item {
@@ -63,15 +63,21 @@ function NavLink({ item, path }: { item: Item; path: string }) {
 }
 
 function WalletPill({ compact = false }: { compact?: boolean }) {
-  const { publicKey, balances } = useBurnerWallet();
+  const { publicKey, balances, icon, busy, openPicker } = useRukyWallet();
   if (!publicKey)
     return (
-      <span className="whitespace-nowrap rounded-full border border-ink-line px-3 py-1 font-mono text-[12px] text-ink-mute">
-        no wallet yet
-      </span>
+      <button
+        type="button"
+        onClick={openPicker}
+        className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream"
+      >
+        {busy === "connecting" ? "connecting…" : "connect wallet"}
+      </button>
     );
   return (
-    <Link href="/me" className="whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream">
+    <Link href="/me" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink px-3 py-1 font-mono text-[12px] text-ink hover:bg-ink hover:text-cream">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {icon ? <img src={icon} alt="" width={14} height={14} className="h-3.5 w-3.5 rounded-[3px]" /> : null}
       {short(publicKey.toBase58())}
       {compact ? null : (
         <> · {balances ? balances.usdc.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "…"} mUSDC</>

@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 
 // Tokens from docs/brand/SPEC.md. Light only.
 const config: Config = {
-  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/client/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {

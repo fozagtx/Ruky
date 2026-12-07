@@ -9,6 +9,7 @@ import "@fontsource/silkscreen/latin-400.css";
 import { NotchNavbar } from "@/components/notch-navbar";
 import { SiteFooter } from "@/components/site-footer";
 import { SmoothScroll } from "@/components/smooth-scroll";
+import { WalletProviders } from "@/lib/client/wallet";
 import { isPaused } from "@/lib/server/chain";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -30,9 +31,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body className="min-h-screen">
         <SmoothScroll />
-        <NotchNavbar paused={paused} />
-        <main className="mx-auto max-w-page px-5 pb-24 pt-28 sm:px-10 lg:px-14 lg:pt-32">{children}</main>
-        <SiteFooter />
+        <WalletProviders>
+          <NotchNavbar paused={paused} />
+          <main className="mx-auto max-w-page px-5 pb-24 pt-28 sm:px-10 lg:px-14 lg:pt-32">{children}</main>
+          <SiteFooter />
+        </WalletProviders>
       </body>
     </html>
   );
