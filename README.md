@@ -1,3 +1,5 @@
+<p align="center"><img src="public/logo.png" alt="Ruky" width="96"></p>
+
 # Ruky
 
 Ruky is crash cover for SOL. If SOL falls 3% in the next 4 hours, or 10% in the next 24, Ruky pays you the loss down to that line. The payout is settled from Pyth on a pm-AMM prediction market, with no claim to file. You fund a cover budget once. Ruky's on-chain vault buys the cover every period and renews it until you stop it or the budget runs out. It works for SOL you hold in any wallet and for a long perp on any venue; shorts get the mirror, paid on a spike.

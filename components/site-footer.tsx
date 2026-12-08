@@ -38,6 +38,8 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-page gap-12 px-5 py-14 sm:px-10 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.6fr))] lg:px-14">
         <div>
           <Link href="/" className="flex items-center gap-2.5" aria-label="ruky home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="" width={34} height={32} className="h-[32px] w-auto" />
             <span className="font-sans text-[28px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
             <Badge>DEVNET</Badge>
           </Link>
