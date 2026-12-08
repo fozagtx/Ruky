@@ -154,8 +154,7 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
           </div>
         )}
         <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">
-          Devnet only. Test money comes from the pm-AMM faucet, or from Ruky&apos;s builder wallet when the faucet is dry. A test wallet lives in this
-          browser.
+          Devnet only. Ruky adds test money to your wallet as soon as you sign in. A test wallet lives in this browser.
         </p>
         {fundErr ? <p className="mt-2 font-mono text-[13px] text-error">{fundErr}</p> : null}
       </Step>

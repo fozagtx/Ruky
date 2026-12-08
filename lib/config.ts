@@ -44,15 +44,15 @@ export const config = {
   /** Traction on /proof counts from this moment (hackathon start). */
   proofSinceTs: 1_796_131_800, // 2026-12-01 13:30 GMT
   /**
-   * Backup test money: when the pm-AMM faucet is dry, the builder wallet funds a
-   * visitor's burner itself. Devnet only, and never below the reserve the keeper
-   * needs to seed markets.
+   * Test money: the builder wallet funds a visitor's wallet itself as soon as they sign in
+   * (the pm-AMM devnet faucet is switched off on their side). Devnet only, and never below
+   * the reserve the keeper needs to seed markets.
    */
   testFunds: {
     maxUsdcPerWallet: 150,
     solPerWallet: 0.02,
-    claimsPerDay: 12,
-    claimsPerIpPerDay: 2,
+    claimsPerDay: 20,
+    claimsPerIpPerDay: 3,
     builderReserveUsdc: 300,
     /** Test SOL stops below this; the rest is kept for market rent (lib/keeper/treasury.ts). */
     builderReserveSol: 0.25,

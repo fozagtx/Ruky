@@ -133,13 +133,13 @@ export async function recordCover(
   return { ok: true, pubkey: coverKey.toBase58() };
 }
 
-/** Backup test money for a visitor's wallet when the pm-AMM faucet is dry. Limits: config.testFunds. */
+/** Test money for a visitor's wallet, sent from the builder wallet. Limits: config.testFunds. */
 export async function fundWallet(wallet: string, needUsdc: number): Promise<TestFundsResult> {
   const ip = headers().get("x-forwarded-for")?.split(",")[0]?.trim() || null;
   try {
     return await sendTestFunds(wallet, needUsdc, ip);
   } catch (e) {
     console.error("[test-funds]", e);
-    return { ok: false, error: "Ruky's backup test money couldn't be sent. Try again in a minute." };
+    return { ok: false, error: "Ruky's test money couldn't be sent. Try again in a minute." };
   }
 }

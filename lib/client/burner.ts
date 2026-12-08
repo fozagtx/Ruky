@@ -4,8 +4,9 @@
  * (sparkfun-labs/pm-amm, examples/burner-wallet). Differences: it is created
  * lazily on "Open cover" (brand spec), not on page load, and it signs Ruky txs.
  * Visitors can also connect their own wallet (lib/client/wallet.ts). Either way,
- * test money comes from the pm-AMM faucet; when that is dry (it has a daily cap),
- * Ruky's server sends backup test money from the builder wallet (topUp below).
+ * Ruky's server sends test money from the builder wallet (topUp below) as soon as the
+ * visitor is signed in (components/welcome-funds.tsx). The pm-AMM devnet faucet is only
+ * a fallback: it is currently switched off on their side.
  *
  * DEVNET ONLY: the secret key lives in localStorage.
  */
@@ -60,11 +61,13 @@ export async function getBalances(conn: Connection, owner: PublicKey): Promise<B
   return { sol: lamports / LAMPORTS_PER_SOL, usdc };
 }
 
+/** The pm-AMM faucet, as a fallback. It can hang or be switched off, so it never holds the visitor up for long. */
 async function faucet(conn: Connection, owner: PublicKey): Promise<void> {
   const res = await fetch(FAUCET_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ wallet: owner.toBase58(), role: "player" }),
+    signal: AbortSignal.timeout(6_000),
   });
   const body = (await res.json().catch(() => ({}))) as { signature?: string; error?: string };
   if (!res.ok) throw new Error(body.error ?? `faucet ${res.status}`);
@@ -83,28 +86,45 @@ export class NoTestMoney extends Error {
   }
 }
 
+/** One top-up per wallet at a time: the welcome top-up and a click on "Open cover" never both ask the server. */
+const inflight = new Map<string, Promise<unknown>>();
+
 /**
  * Make sure `owner` (the test wallet or a connected one) holds `needUsdc` mUSDC and
- * enough SOL for rent and fees: pm-AMM faucet first, then Ruky's backup test money.
+ * enough SOL for rent and fees: Ruky's own test money first (one server call, a few seconds),
+ * the pm-AMM faucet only if that is refused.
  */
 export async function topUp(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
+  const key = owner.toBase58();
+  const running = inflight.get(key);
+  if (running) await running.catch(() => {});
+  const run = topUpNow(conn, owner, needUsdc);
+  inflight.set(key, run);
+  try {
+    return await run;
+  } finally {
+    if (inflight.get(key) === run) inflight.delete(key);
+  }
+}
+
+async function topUpNow(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
   const short = (x: Balances) => x.sol < MIN_SOL || x.usdc < needUsdc;
   let b = await getBalances(conn, owner);
   if (!short(b)) return b;
-  let faucetErr: string | null = null;
-  try {
-    await faucet(conn, owner);
-  } catch (e) {
-    faucetErr = (e as Error).message;
-  }
+  const res = await fundWallet(owner.toBase58(), needUsdc).catch(() => ({ ok: false as const, error: "Ruky's server didn't answer." }));
   b = await getBalances(conn, owner);
+  let faucetErr: string | null = null;
   if (short(b)) {
-    // pm-AMM faucet dry or not enough: Ruky sends backup test money.
-    const res = await fundWallet(owner.toBase58(), needUsdc).catch(() => ({ ok: false as const, error: "Ruky's server didn't answer." }));
+    try {
+      await faucet(conn, owner);
+    } catch (e) {
+      faucetErr = (e as Error).message;
+    }
     b = await getBalances(conn, owner);
-    if (!res.ok && short(b)) {
-      const detail = [res.error, faucetErr ? `pm-AMM faucet: ${faucetErr}` : null].filter(Boolean).join(" ");
-      throw new NoTestMoney("No devnet test money right now.", detail);
+    if (short(b)) {
+      // The pm-AMM faucet is only a fallback and a visitor can't act on its error: log it, show Ruky's.
+      if (faucetErr) console.warn("[test-money] pm-AMM faucet:", faucetErr);
+      throw new NoTestMoney("No devnet test money right now.", res.ok ? undefined : res.error);
     }
   }
   window.dispatchEvent(new Event("ruky:balances"));

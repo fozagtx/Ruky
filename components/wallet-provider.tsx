@@ -30,6 +30,7 @@ import {
 import { recordCover } from "@/app/actions";
 import { markCoverClosed } from "@/app/c/[pubkey]/actions";
 import { WalletSheet } from "./wallet-sheet";
+import { WelcomeFunds } from "./welcome-funds";
 import { PRIVY_APP_ID } from "@/lib/client/privy";
 
 const MODE_KEY = "ruky-wallet-mode";
@@ -139,6 +140,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
       <WalletProvider wallets={wallets} autoConnect={!PRIVY_APP_ID} onError={onError} localStorageKey="ruky-wallet-name">
         <WalletUiContext.Provider value={ui}>
           {children}
+          <WelcomeFunds />
           {open ? <WalletSheet error={error} /> : null}
           {task ? (
             <div className="fixed inset-x-3 bottom-3 z-50 overflow-hidden rounded-[10px] border border-ink bg-cream sm:left-auto sm:right-6 sm:w-[420px]" role="status" aria-label="Wallet progress">

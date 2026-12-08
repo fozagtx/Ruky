@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PER_PERIOD_CAP_MULT,
   budgetFor,
   coverStrikeFor,
   isCrash,
@@ -69,6 +70,13 @@ describe("building blocks", () => {
     const b = budgetFor(3.01, 24);
     expect(b.budget).toBeGreaterThanOrEqual(3.01 * 24);
     expect(b.perPeriodCap).toBeLessThanOrEqual(b.budget);
+  });
+
+  it("the per-period cap is the quote times the named multiplier, and that multiplier is 2.5", () => {
+    // Pinned: 1.5x filled a live cover at 87%. Lowering it must be a decision, not an accident.
+    expect(PER_PERIOD_CAP_MULT).toBe(2.5);
+    expect(budgetFor(3.01, 24).perPeriodCap).toBeCloseTo(3.01 * PER_PERIOD_CAP_MULT, 9);
+    expect(budgetFor(2, 1).perPeriodCap).toBeCloseTo(2 * PER_PERIOD_CAP_MULT, 9);
   });
 });
 
