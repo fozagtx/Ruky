@@ -135,6 +135,9 @@ async function tick() {
     if (!keeper.leader) return;
     await step("price", logPrices);
     await step("treasury", runTreasury);
+    // The indexer only reads the chain, so /proof stays current while the keeper is halted or paused.
+    // It reads many transactions; it runs beside the tick, never in its way.
+    void runIndexer().catch((e: unknown) => recordStepError("index", e instanceof Error ? e.message : String(e)));
     if ((await isHalted()) && !(await resumeAfterUnpause())) return;
     const cfg = await keeperEnv().ruky.fetchConfig();
     if (!cfg) {
@@ -149,8 +152,6 @@ async function tick() {
     await step("hedge", runHedger);
     await step("demo", runDemoBook);
     await step("reclaim", runReclaimer);
-    // The indexer reads many transactions; it runs beside the tick, never in its way.
-    void runIndexer().catch((e: unknown) => recordStepError("index", e instanceof Error ? e.message : String(e)));
     await step("rebate", runRebates);
   } finally {
     keeper.lastTickAt = Date.now();
