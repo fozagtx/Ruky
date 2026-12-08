@@ -168,11 +168,16 @@ export function payoffSeries(p: Position, pl: Plan, points = 61): PayoffPoint[] 
   return out;
 }
 
+/**
+ * Per-period spend cap, as a multiple of the quoted premium. The pm-AMM price can move between the quote and the
+ * keeper's buy (other covers buy the same market), and a cap too tight buys fewer tokens than the loss at the line:
+ * a live cover filled 87% at 1.5x. The budget is refundable and the program caps the price at 0.80 a token.
+ */
+export const PER_PERIOD_CAP_MULT = 2.5;
+
 /** Budget for the whole cover: premium per period with headroom for price moves. */
 export function budgetFor(premiumPerPeriod: number, periods: number, headroom = 1) {
-  // 2.5x the quote: the pm-AMM price can move between the quote and the keeper's buy (other covers buy the same market),
-  // and a cap too tight buys fewer tokens than the loss at the line. The budget is refundable and the program caps the price at 0.80.
-  const perPeriodCap = premiumPerPeriod * 2.5;
+  const perPeriodCap = premiumPerPeriod * PER_PERIOD_CAP_MULT;
   return { perPeriodCap, budget: Math.max(perPeriodCap, premiumPerPeriod * periods * headroom) };
 }
 

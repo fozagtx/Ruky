@@ -7,6 +7,9 @@ import { resolvedFrom } from "@/lib/resolved-from";
 
 export const dynamic = "force-dynamic";
 
+/** Relative slack for float and raw-unit rounding when comparing held tokens to the loss. Far below 1%, so no real shortfall hides in it. */
+const COVERAGE_TOLERANCE = 1e-4;
+
 const fmtPeriod = (s: number) => (s % 86_400 === 0 ? `${s / 86_400}d` : s % 3_600 === 0 ? `${s / 3_600}h` : `${Math.round(s / 60)}m`);
 const time = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16) + " GMT";
 
@@ -33,7 +36,11 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
   const waiting = c.status === "stalled";
   // The loss at the line, in mUSDC, for the share of it this cover asked for; the held tokens pay one each.
   const lossAtLine = openMarket ? (c.size * (c.side === "long" ? c.entry - openMarket.strike : openMarket.strike - c.entry)) / c.entry : 0;
-  const coveredPct = open && lossAtLine > 0 ? Math.min(100, Math.floor(((Number(open.tokens) / 1e6) / (lossAtLine * c.coverPct)) * 100)) : null;
+  // Held tokens against the loss asked for. Any ratio below 1 is a shortfall and is shown; the tolerance only absorbs
+  // float and 6-decimal raw-unit rounding, so a full fill never reads as 99.99%.
+  const coverage = open && lossAtLine > 0 ? Number(open.tokens) / 1e6 / (lossAtLine * c.coverPct) : null;
+  const underCovered = coverage !== null && coverage < 1 - COVERAGE_TOLERANCE;
+  const coveredPct = coverage !== null ? Math.floor(Math.min(coverage, 1) * 100) : null;
   const attention = c.status === "needs_attention";
 
   return (
@@ -75,7 +82,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                 <p className="text-[22px] font-sans">
                   Holding <span className="num">{usdc(open.tokens)}</span> {open.side.toUpperCase()} on <Acct addr={openMarket.pubkey} label={openMarket.name} />
                 </p>
-                {coveredPct !== null && coveredPct < 99 ? (
+                {underCovered ? (
                   <p className="rounded-[6px] border border-amber-line bg-amber-soft px-3 py-2 text-ink">
                     This period covers {coveredPct}% of your loss at the line. The market price moved before the buy, so the budget bought fewer tokens than the full loss.
                   </p>
