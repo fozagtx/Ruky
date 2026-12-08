@@ -66,14 +66,14 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
             <Stat label="Periods" value={`${c.periodsDone} / ${c.periodsTotal}`} />
           </div>
 
-          <Slip route="ruky/cover/current-hedge" meta={openMarket ? `expires ${time(openMarket.endTs)}` : undefined}>
+          <Slip route="ruky/cover/current" meta={openMarket ? `expires ${time(openMarket.endTs)}` : undefined}>
             {open && openMarket ? (
               <div className="space-y-3 font-mono text-[14px]">
                 <p className="text-[22px] font-sans">
                   Holding <span className="num">{usdc(open.tokens)}</span> {open.side.toUpperCase()} on <Acct addr={openMarket.pubkey} label={openMarket.name} />
                 </p>
                 <p className="text-ink-soft">
-                  Pays {usdc(open.tokens)} mUSDC if SOL is {c.side === "long" ? "at or below" : "above"} {usd(c.strike)} at {time(openMarket.endTs)}. Cost {usdc(open.premium)} mUSDC · <Tx sig={open.buySig} />
+                  Pays {usdc(open.tokens)} mUSDC if SOL is {c.side === "long" ? "at or below" : "above"} {usd(openMarket.strike)} at {time(openMarket.endTs)}. Cost {usdc(open.premium)} mUSDC · <Tx sig={open.buySig} />
                 </p>
               </div>
             ) : (

@@ -18,6 +18,8 @@ Just want to see it work without signing? Open [`/?demo=1`](https://ruky-cf9c.on
 
 Every number on [`/proof`](https://ruky-cf9c.onrender.com/proof) (and [`/api/proof`](https://ruky-cf9c.onrender.com/api/proof)) is read from devnet transactions on Ruky's markets and program, with Ruky's own wallets counted apart from everyone else's.
 
+One crash cover, live: a test wallet on `/try` insured $1,000 of SOL at $59.89 for 4 hours. Ruky created the market `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. If SOL is at or below $58.00 at 17:00 UTC, the cover pays 31.50 mUSDC. [cover](https://solscan.io/account/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe?cluster=devnet) · [market](https://solscan.io/tx/3GZpSDWhH6oayJF82F8t4Mhywci7gKvbMaoSj49q4QDw9FkPgvDeVHiMgMK8Yf6sbMzZEWCAxnHQS28sF3kgV8Di?cluster=devnet) · [buy](https://solscan.io/tx/4hU54vT9q9mVsj9ZLTX4PTKANFX8VWZb11gbRJmDQsi99qVbuZ8YAMvo9CAP4hA3jxZhGVfryWf4fcrRTqd3uWPt?cluster=devnet) · [page](https://ruky-cf9c.onrender.com/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe)
+
 One paid hedge, end to end, with no one signing after the buy: the demo book (a **simulated** perp, hedged with a **real** devnet swap) bought YES on `SOL > 59.25 @ 03:15 UTC` for 1.37 mUSDC, the market settled from Pyth, and the claim paid 4.50 mUSDC. [buy](https://solscan.io/tx/2QSbCLaxXPv71LTmWFP2VNFJBnm9cET2hv8FqgYR4u8umFz5HXCvdBrE7tvtjrsxszPt9afQaD8f6UjCWKxCeSWL?cluster=devnet) · [claim](https://solscan.io/tx/34BJFELimof18bt3RuvDhfwH4DPQf5Y6657qVnLq3sKtEQNhunSbhTLWfUbC7L2TbfSeDqJvUm5cd8mtsKPFG5JZ?cluster=devnet)
 
 ---
