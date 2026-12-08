@@ -206,12 +206,12 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   return (
     <div id="protect" className="protect-grid grid scroll-mt-28 gap-10 lg:gap-x-16 lg:gap-y-14">
       <div className="min-w-0 [grid-area:head]">
-        <p className="label mb-6">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
+        <p className="label mb-6 !text-cream">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
         <h1 className="text-headline font-normal">
           Get paid if <Sol /> {verb}{" "}
           <span className="k-block whitespace-nowrap">{k ? usd(k) : "$…"}</span>
         </h1>
-        <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-ink-soft sm:text-[21px]">
+        <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-ink [text-shadow:0_0_14px_rgba(255,196,120,0.5)] sm:text-[21px]">
           {crash ? (
             <>
               Insure the SOL you hold, or your long, against a crash. If SOL {s.side === "long" ? "falls" : "rises"}{" "}
@@ -225,7 +225,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             </>
           )}
         </p>
-        <p className="mt-6 flex items-center gap-2.5 font-mono text-[14px] text-ink-soft">
+        <p className="mt-6 flex items-center gap-2.5 font-mono text-[14px] text-ink [text-shadow:0_0_10px_rgba(255,196,120,0.5)]">
           <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
             <span className="h-[7px] w-[7px] rounded-full bg-violet" />
           </span>
