@@ -309,7 +309,7 @@ export function CtaBand({ href = "/#protect" }: { href?: string }) {
       {/* Wallet402's closing band: peach, coral and lavender washes on a light ground. */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_12%_20%,#ffcf8a_0%,transparent_65%),radial-gradient(55%_75%_at_88%_30%,#c9b7f2_0%,transparent_65%),radial-gradient(60%_80%_at_55%_110%,#f6a19a_0%,transparent_65%)] dark:opacity-60"
+        className="mesh-drift absolute inset-0 -z-10 dark:opacity-60"
       />
       <h2 className="max-w-2xl text-balance text-[clamp(30px,4.4vw,52px)] font-semibold leading-[1.02] tracking-[-0.04em] text-[#1d1730]">
         SOL crashes. Ruky pays.
