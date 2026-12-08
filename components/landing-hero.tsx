@@ -163,8 +163,7 @@ function CoverPreview({ ex }: { ex: HeroExample }) {
   return (
     <div className="relative mx-auto mb-28 w-full max-w-[540px]" aria-label="Example: a crash cover for $1,000 of SOL pays out and renews">
       <div className="surface p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full border border-ink/20 bg-ink/[0.05] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.1em]">Example</span>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] text-ink-soft">
             {usd2(ex.size)} of SOL · 4-hour cover · test mUSDC on <SolMark className="mx-0.5 h-[11px] w-auto align-[-1px]" /> Solana devnet
           </span>
