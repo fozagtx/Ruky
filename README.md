@@ -6,11 +6,11 @@ Ruky is crash cover for SOL. If SOL falls 3% in the next 4 hours, or 10% in the 
 
 On the other side, anyone can **back a batch** and be the insurer: their mUSDC becomes liquidity in the markets the covers buy from. They earn when SOL holds, and deeper liquidity makes cover cheaper.
 
-**Live (Solana devnet):** [app](https://ruky-cf9c.onrender.com) · [try it in a minute](https://ruky-cf9c.onrender.com/try) · [proof, counted from the chain](https://ruky-cf9c.onrender.com/proof) · [earn: back a batch](https://ruky-cf9c.onrender.com/underwrite) · demo video: link added at submission · [demo steps](docs-public/DEMO.md)
+**Live (Solana devnet):** [app](https://rukytrade.xyz) · [try it in a minute](https://rukytrade.xyz/try) · [proof, counted from the chain](https://rukytrade.xyz/proof) · [earn: back a batch](https://rukytrade.xyz/underwrite) · demo video: link added at submission · [demo steps](docs-public/DEMO.md)
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets. Ruky resolves each market itself from the Pyth SOL/USD price ([who resolves](#who-resolves-the-markets)). Runs on **Solana devnet** with test money (mUSDC).
 
-Just want to see it work without signing? Open [`/?demo=1`](https://ruky-cf9c.onrender.com/?demo=1): it plays a cover period by period as a practice run, nothing signed or spent.
+Just want to see it work without signing? Open [`/?demo=1`](https://rukytrade.xyz/?demo=1): it plays a cover period by period as a practice run, nothing signed or spent.
 
 > Cover is not guaranteed: it pays only if SOL ends the period past the line. Devnet only.
 
@@ -18,9 +18,9 @@ Just want to see it work without signing? Open [`/?demo=1`](https://ruky-cf9c.on
 
 ## Proven on devnet
 
-Every number on [`/proof`](https://ruky-cf9c.onrender.com/proof) (and [`/api/proof`](https://ruky-cf9c.onrender.com/api/proof)) is read from devnet transactions on Ruky's markets and program, with Ruky's own wallets counted apart from everyone else's.
+Every number on [`/proof`](https://rukytrade.xyz/proof) (and [`/api/proof`](https://rukytrade.xyz/api/proof)) is read from devnet transactions on Ruky's markets and program, with Ruky's own wallets counted apart from everyone else's.
 
-One crash cover, live: a test wallet on `/try` insured $1,000 of SOL at $59.89 for 4 hours. Ruky created the market `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. If SOL is at or below $58.00 at 17:00 UTC, the cover pays 31.50 mUSDC. [cover](https://solscan.io/account/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe?cluster=devnet) · [market](https://solscan.io/tx/3GZpSDWhH6oayJF82F8t4Mhywci7gKvbMaoSj49q4QDw9FkPgvDeVHiMgMK8Yf6sbMzZEWCAxnHQS28sF3kgV8Di?cluster=devnet) · [buy](https://solscan.io/tx/4hU54vT9q9mVsj9ZLTX4PTKANFX8VWZb11gbRJmDQsi99qVbuZ8YAMvo9CAP4hA3jxZhGVfryWf4fcrRTqd3uWPt?cluster=devnet) · [page](https://ruky-cf9c.onrender.com/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe)
+One crash cover, live: a test wallet on `/try` insured $1,000 of SOL at $59.89 for 4 hours. Ruky created the market `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. If SOL is at or below $58.00 at 17:00 UTC, the cover pays 31.50 mUSDC. [cover](https://solscan.io/account/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe?cluster=devnet) · [market](https://solscan.io/tx/3GZpSDWhH6oayJF82F8t4Mhywci7gKvbMaoSj49q4QDw9FkPgvDeVHiMgMK8Yf6sbMzZEWCAxnHQS28sF3kgV8Di?cluster=devnet) · [buy](https://solscan.io/tx/4hU54vT9q9mVsj9ZLTX4PTKANFX8VWZb11gbRJmDQsi99qVbuZ8YAMvo9CAP4hA3jxZhGVfryWf4fcrRTqd3uWPt?cluster=devnet) · [page](https://rukytrade.xyz/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe)
 
 One paid hedge, end to end, with no one signing after the buy: the demo book (a **simulated** perp, hedged with a **real** devnet swap) bought YES on `SOL > 59.25 @ 03:15 UTC` for 1.37 mUSDC, the market settled from Pyth, and the claim paid 4.50 mUSDC. [buy](https://solscan.io/tx/2QSbCLaxXPv71LTmWFP2VNFJBnm9cET2hv8FqgYR4u8umFz5HXCvdBrE7tvtjrsxszPt9afQaD8f6UjCWKxCeSWL?cluster=devnet) · [claim](https://solscan.io/tx/34BJFELimof18bt3RuvDhfwH4DPQf5Y6657qVnLq3sKtEQNhunSbhTLWfUbC7L2TbfSeDqJvUm5cd8mtsKPFG5JZ?cluster=devnet)
 
@@ -79,7 +79,7 @@ Ruky seeds crash markets with 250 mUSDC, so the 4-hour cover costs close to fair
 
 ## Earn: back a batch
 
-A batch is every market that ends at the same time, crash covers and hourly hedges together. On [`/underwrite`](https://ruky-cf9c.onrender.com/underwrite) you can be the insurer for it:
+A batch is every market that ends at the same time, crash covers and hourly hedges together. On [`/underwrite`](https://rukytrade.xyz/underwrite) you can be the insurer for it:
 
 - **Back the whole batch**: deposit liquidity into every market in the batch, split by cover demand. You earn the pool's spread and Ruky's creator-fee share, and you can lose when SOL crosses a line and covers get paid. You collect after settlement.
 - **Sell protection**: one swap into the side that pays if SOL holds. You win what the covers' side loses.

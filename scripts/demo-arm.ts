@@ -26,7 +26,7 @@ import { readPythPrice } from "../lib/solana/pyth";
 import { RukyClient, coverPda } from "../lib/solana/ruky-client";
 import { nextPeriodEnd } from "../lib/keeper/schedule";
 
-const RUKY_URL = (process.env.RUKY_URL ?? "https://ruky-cf9c.onrender.com").replace(/\/$/, "");
+const RUKY_URL = (process.env.RUKY_URL ?? "https://rukytrade.xyz").replace(/\/$/, "");
 const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
 const POS = { side: "long" as const, size: 1_000, periodSecs: 3_600, periods: 1, coverPct: 0.75 };
 const MIN_SOL = 0.01;
