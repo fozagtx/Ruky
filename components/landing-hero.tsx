@@ -25,7 +25,6 @@ const STACK: { name: string; tile: ReactNode; wide?: boolean }[] = [
   { name: "Solana", tile: <SolMark className="h-[22px] w-auto" /> },
   { name: "Pyth", tile: <PythMark className="h-[24px] w-auto text-[#1d1730]" /> },
   { name: "pm-AMM", wide: true, tile: <span className="text-[11px] font-semibold tracking-tight text-[#1d1730]">pm-AMM</span> },
-  { name: "Privy", tile: <span className="text-[13px] font-semibold tracking-tight text-[#1d1730]">Privy</span> },
 ];
 function BuiltOnStack() {
   const [on, setOn] = useState<number | null>(null);
