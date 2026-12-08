@@ -25,9 +25,9 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import bs58 from "bs58";
 import { fundWallet } from "@/app/actions";
 import { sendSigned } from "@/lib/client/send";
+import { browserConnection } from "@/lib/client/rpc";
 
 const STORAGE_KEY = "ruky-burner";
-export const RPC = config.rpcUrl;
 export const MINT = new PublicKey(
   config.collateralMint,
 );
@@ -144,7 +144,7 @@ async function topUpNow(conn: Connection, owner: PublicKey, needUsdc: number): P
 }
 
 export function useBurnerWallet() {
-  const conn = useMemo(() => new Connection(RPC, "confirmed"), []);
+  const conn = useMemo(() => browserConnection(), []);
   const [kp, setKp] = useState<Keypair | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [status, setStatus] = useState<BurnerStatus>("none");

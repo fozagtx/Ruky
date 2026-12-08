@@ -1,7 +1,7 @@
 import "server-only";
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction, getAccount } from "@solana/spl-token";
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, max } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { db, schema } from "@/lib/db/client";
 import { ata } from "@/lib/solana/ruky-client";
@@ -45,6 +45,16 @@ async function claimsSince(wallet?: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** When this wallet last got test money (within the last day), if it did. */
+async function lastClaim(wallet: string): Promise<Date | null> {
+  const since = new Date(Date.now() - DAY_MS);
+  const [row] = await db
+    .select({ at: max(schema.events.ts) })
+    .from(schema.events)
+    .where(and(eq(schema.events.type, EVENT), eq(schema.events.ref, wallet), gte(schema.events.ts, since)));
+  return row?.at ?? null;
+}
+
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | null): Promise<TestFundsResult> {
@@ -75,10 +85,13 @@ export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | 
       };
     }
 
-    const [walletClaims, dayClaims] = await Promise.all([claimsSince(wallet.toBase58()), claimsSince()]);
-    if (walletClaims > 0) return { ok: false, error: "This wallet already got test money today." };
+    const [last, dayClaims] = await Promise.all([lastClaim(wallet.toBase58()), claimsSince()]);
+    if (last) {
+      const leftMs = cfg.walletCooldownMin * 60_000 - (Date.now() - last.getTime());
+      if (leftMs > 0) return { ok: false, error: `This wallet got test money ${Math.max(1, cfg.walletCooldownMin - Math.ceil(leftMs / 60_000))} min ago. It can get more in ${Math.ceil(leftMs / 60_000)} min, or try a smaller size.` };
+    }
     if (dayClaims >= cfg.claimsPerDay) return { ok: false, error: "Ruky's test money is used up for today." };
-    if (ip && ipClaims(ip).length >= cfg.claimsPerIpPerDay) return { ok: false, error: `Test money is limited to ${cfg.claimsPerIpPerDay} wallets per visitor per day.` };
+    if (ip && ipClaims(ip).length >= cfg.claimsPerIpPerDay) return { ok: false, error: `Test money is limited to ${cfg.claimsPerIpPerDay} top-ups per visitor a day.` };
 
     const usdcRaw = BigInt(Math.round(usdcGap * 1e6));
     const lamportsOut = Math.round(solGap * LAMPORTS_PER_SOL);

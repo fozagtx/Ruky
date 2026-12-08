@@ -51,8 +51,10 @@ export const config = {
   testFunds: {
     maxUsdcPerWallet: 150,
     solPerWallet: 0.02,
-    claimsPerDay: 20,
-    claimsPerIpPerDay: 3,
+    claimsPerDay: 40,
+    claimsPerIpPerDay: 5,
+    /** A wallet that spent its test money can ask again after this long. */
+    walletCooldownMin: 30,
     builderReserveUsdc: 100,
     /** Test SOL stops below this; the rest is kept for market rent (lib/keeper/treasury.ts). */
     builderReserveSol: 0.25,

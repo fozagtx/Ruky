@@ -108,7 +108,7 @@ The keeper is a hot key. The program limits what it can do:
 - **One open hedge per cover.** Payouts go only to the owner's own token account.
 - **Circuit breaker.** After 3 failed keeper transactions in a row, the keeper calls `set_paused(true)` and stops. While paused, buys, rolls and payouts all wait. Only the admin key, kept offline, can unpause.
 - **Withdraw is never blocked.** `close_cover` works while paused. It only moves tokens out of the cover's own vault and never calls pm-AMM, so it works even if pm-AMM breaks.
-- **Test money is capped.** The builder wallet funds a visitor's wallet as soon as they sign in (devnet only; the pm-AMM devnet faucet is switched off): 15 mUSDC and 0.02 SOL at first, at most 150 mUSDC per wallet, one top-up per wallet per day, 3 wallets per visitor, 20 a day in total, and never below the reserve the keeper needs to seed markets. Limits are in `lib/config.ts` (`testFunds`). Each top-up is logged on `/live`.
+- **Test money is capped.** The builder wallet funds a visitor's wallet as soon as they sign in (devnet only; the pm-AMM devnet faucet is switched off): 15 mUSDC and 0.02 SOL at first, at most 150 mUSDC per wallet, one top-up per wallet every 30 minutes, 5 top-ups per visitor a day, 40 a day in total, and never below the reserve the keeper needs to seed markets. Limits are in `lib/config.ts` (`testFunds`). Each top-up is logged on `/live`.
 
 Known limits (also on `/how`):
 - An unhedged gap of about 30 to 60 seconds between one market's expiry and the next buy.
