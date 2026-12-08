@@ -30,13 +30,17 @@ export const viewport: Viewport = { themeColor: "#F2ECE0", colorScheme: "light" 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const paused = await isPaused().catch(() => false);
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Apply the saved theme before the first paint so a dark page does not flash light. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('ruky-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}" }} />
+      </head>
       <body className="relative isolate min-h-screen">
         <SmoothScroll />
         <RukyPrivyProvider>
           <RukyWalletProvider>
           <NotchNavbar paused={paused} />
-          <main className="mx-auto max-w-page px-5 pb-24 pt-28 sm:px-10 lg:px-14 lg:pt-32">{children}</main>
+          <main className="mx-auto max-w-page px-5 pb-16 pt-28 sm:px-10 lg:px-14 lg:pt-32">{children}</main>
           <SiteFooter />
         </RukyWalletProvider>
         </RukyPrivyProvider>

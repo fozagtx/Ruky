@@ -14,32 +14,32 @@ export function PayoffChart({ data, entry, strike, stop }: { data: PayoffPoint[]
       <div className="h-[300px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 16, right: 28, bottom: 4, left: 0 }}>
-          <CartesianGrid stroke="#15130F14" vertical={false} />
+          <CartesianGrid stroke="rgb(var(--ink) / 0.08)" vertical={false} />
           <XAxis
             dataKey="price"
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => `$${v.toFixed(1)}`}
-            tick={{ fontFamily: "var(--font-mono)", fontSize: 11, fill: "#15130FB3" }}
-            stroke="#15130F40"
+            tick={{ fontFamily: "var(--font-mono)", fontSize: 11, fill: "rgb(var(--ink) / 0.7)" }}
+            stroke="rgb(var(--ink) / 0.25)"
           />
           <YAxis
             tickFormatter={(v: number) => v.toFixed(0)}
-            tick={{ fontFamily: "var(--font-mono)", fontSize: 11, fill: "#15130FB3" }}
-            stroke="#15130F40"
+            tick={{ fontFamily: "var(--font-mono)", fontSize: 11, fill: "rgb(var(--ink) / 0.7)" }}
+            stroke="rgb(var(--ink) / 0.25)"
             width={44}
           />
-          <ReferenceLine y={0} stroke="#15130F40" />
-          <ReferenceLine x={strike} stroke="#15130F" strokeDasharray="3 3" label={{ value: "K", position: "top", fontFamily: "var(--font-mono)", fontSize: 11 }} />
-          {stop !== undefined && stop !== strike ? <ReferenceLine x={stop} stroke="#B8301F" strokeDasharray="2 4" label={{ value: "reference stop", position: "insideBottomLeft", fill: "#B8301F", fontFamily: "var(--font-mono)", fontSize: 11 }} /> : null}
-          <ReferenceLine x={entry} stroke="#15130F66" label={{ value: "entry", position: "top", fill: "#15130FB3", fontFamily: "var(--font-mono)", fontSize: 11 }} />
+          <ReferenceLine y={0} stroke="rgb(var(--ink) / 0.25)" />
+          <ReferenceLine x={strike} stroke="rgb(var(--ink))" strokeDasharray="3 3" label={{ value: "K", position: "top", fontFamily: "var(--font-mono)", fontSize: 11 }} />
+          {stop !== undefined && stop !== strike ? <ReferenceLine x={stop} stroke="rgb(var(--error))" strokeDasharray="2 4" label={{ value: "reference stop", position: "insideBottomLeft", fill: "rgb(var(--error))", fontFamily: "var(--font-mono)", fontSize: 11 }} /> : null}
+          <ReferenceLine x={entry} stroke="rgb(var(--ink) / 0.4)" label={{ value: "entry", position: "top", fill: "rgb(var(--ink) / 0.7)", fontFamily: "var(--font-mono)", fontSize: 11 }} />
           <Tooltip
             formatter={(v, n) => { const x = Number(v); return [`${x >= 0 ? "+" : ""}${x.toFixed(2)}`, n === "hedged" ? "With cover" : "Without cover"]; }}
             labelFormatter={(v) => `SOL $${Number(v).toFixed(2)}`}
-            contentStyle={{ background: "#F2ECE0", border: "1px solid #15130F", borderRadius: 6, fontFamily: "var(--font-mono)", fontSize: 12 }}
+            contentStyle={{ background: "rgb(var(--cream))", border: "1px solid rgb(var(--ink))", borderRadius: 6, fontFamily: "var(--font-mono)", fontSize: 12 }}
           />
-          <Line type="linear" dataKey="unhedged" stroke="#15130F80" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-          <Line type="linear" dataKey="hedged" stroke="#5B47E0" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="unhedged" stroke="rgb(var(--ink) / 0.5)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="hedged" stroke="rgb(var(--violet))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
       </div>

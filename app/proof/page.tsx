@@ -40,7 +40,7 @@ export default async function ProofPage() {
   ]);
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-12">
       <PageHead
         eyebrow="Proof"
         title="Counted from the chain"
@@ -74,7 +74,7 @@ export default async function ProofPage() {
             </thead>
             <tbody>
               {ROWS.map(([label, f]) => (
-                <tr key={label} className="border-b border-ink-line/60 last:border-0">
+                <tr key={label} className="border-b border-ink/10 last:border-0">
                   <td className="px-4 py-3 text-ink-soft">{label}</td>
                   <td className="num px-4 py-3 text-[16px]">{f(t.outside)}</td>
                   <td className="num px-4 py-3 text-ink-soft">{f(t.ours)}</td>
@@ -115,7 +115,7 @@ export default async function ProofPage() {
               </thead>
               <tbody>
                 {txs.map((x) => (
-                  <tr key={x.sig} className="border-b border-ink-line/60 last:border-0">
+                  <tr key={x.sig} className="border-b border-ink/10 last:border-0">
                     <td className="px-4 py-2">{x.blockTime ? new Date(x.blockTime * 1000).toISOString().slice(5, 19).replace("T", " ") : "-"}</td>
                     <td className="px-4 py-2">
                       <Acct addr={x.actor} label={short(x.actor)} />{" "}

@@ -27,7 +27,7 @@ const EX_SERIES = payoffSeries(EX_POS, EX, 241);
 
 export function SectionHead({ eyebrow, title, sub, id }: { eyebrow: string; title: ReactNode; sub?: ReactNode; id?: string }) {
   return (
-    <div id={id} className="mb-10 max-w-[820px] scroll-mt-28">
+    <div id={id} className="mb-7 max-w-[820px] scroll-mt-28">
       <p className="label mb-4">{eyebrow}</p>
       <h2 className="text-[clamp(32px,3.2vw,52px)] font-normal leading-[1.05] tracking-[-0.03em]">{title}</h2>
       {sub ? <p className="mt-4 max-w-[640px] text-[17px] leading-relaxed text-ink-soft">{sub}</p> : null}
@@ -131,7 +131,7 @@ function PeriodTrack() {
               t === "won"
                 ? "border-payout bg-[#17794A14] text-payout"
                 : t === "live"
-                  ? "border-violet bg-[#5B47E014] text-violet"
+                  ? "border-violet bg-violet/10 text-violet"
                   : t === "next"
                     ? "border-dashed border-ink-mute text-ink-mute"
                     : "border-ink-line bg-greige/60 text-ink-soft"
@@ -252,7 +252,7 @@ export async function Bento() {
               ["Paid to users", `${usdc(t?.outside.paidOut ?? 0n)} mUSDC`],
             ].map(([k, v], i) => (
               <div key={k} className={`px-6 py-5 ${i > 0 ? "sm:border-l sm:border-cream/15" : ""} ${i > 1 ? "border-t border-cream/15 sm:border-t-0" : ""}`}>
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-cream/60">{k}</p>
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-cream/80">{k}</p>
                 <p className="num mt-2 text-[28px] leading-none">{v}</p>
               </div>
             ))}
@@ -302,7 +302,7 @@ export function Faq({ id = "faq" }: { id?: string }) {
 export function CtaBand({ href = "/#protect" }: { href?: string }) {
   return (
     <section className="overflow-hidden rounded-[14px] border border-ink bg-ink text-cream">
-      <div className="flex items-center justify-between border-b border-cream/15 px-6 py-3 font-mono text-[12px] text-cream/70 sm:px-10">
+      <div className="flex items-center justify-between border-b border-cream/15 px-6 py-3 font-mono text-[12px] text-cream/80 sm:px-10">
         <span>ruky/cover/new</span>
         <span>sign once</span>
       </div>
@@ -310,13 +310,13 @@ export function CtaBand({ href = "/#protect" }: { href?: string }) {
         <h2 className="text-[clamp(36px,4vw,64px)] font-normal leading-[1.02] tracking-[-0.03em]">
           SOL crashes. Ruky pays.
           <br />
-          <span className="text-cream/60">Set the line once. It renews every period.</span>
+          <span className="text-cream/80">Set the line once. It renews every period.</span>
         </h2>
         <div>
-          <Link href={href} className="inline-flex h-[64px] w-full items-center justify-center rounded-[6px] bg-cream font-mono text-[17px] text-ink transition-colors hover:bg-white">
+          <Link href={href} className="inline-flex h-[64px] w-full items-center justify-center rounded-[6px] bg-cream font-mono text-[17px] text-ink transition-colors hover:bg-field">
             Insure my SOL
           </Link>
-          <p className="mt-3 font-mono text-[12px] text-cream/60">One signature. Stop any time.</p>
+          <p className="mt-3 font-mono text-[12px] text-cream/80">One signature. Stop any time.</p>
         </div>
       </div>
     </section>

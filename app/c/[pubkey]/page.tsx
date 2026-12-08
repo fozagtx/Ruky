@@ -102,7 +102,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                       const m = mk.get(h.market);
                       const p = m?.resolveSampleId != null ? pr.get(m.resolveSampleId) : undefined;
                       return (
-                        <tr key={h.id} className="border-b border-ink-line/60 last:border-0">
+                        <tr key={h.id} className="border-b border-ink/10 last:border-0">
                           <td className="px-4 py-3">{h.period}</td>
                           <td className="px-4 py-3"><Acct addr={h.market} label={m?.name ?? undefined} /></td>
                           <td className="px-4 py-3">{usdc(h.tokens)} {h.side.toUpperCase()} · <Tx sig={h.buySig} label="buy" /></td>

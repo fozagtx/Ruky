@@ -2,6 +2,8 @@
 
 # Ruky
 
+**Crash cover for SOL: if SOL falls 3% in the next 4 hours, Ruky pays you the loss.**
+
 Ruky is crash cover for SOL. If SOL falls 3% in the next 4 hours, or 10% in the next 24, Ruky pays you the loss down to that line. The payout is settled from Pyth on a pm-AMM prediction market, with no claim to file. You fund a cover budget once. Ruky's on-chain vault buys the cover every period and renews it until you stop it or the budget runs out. It works for SOL you hold in any wallet and for a long perp on any venue; shorts get the mirror, paid on a spike.
 
 On the other side, anyone can **back a batch** and be the insurer: their mUSDC becomes liquidity in the markets the covers buy from. They earn when SOL holds, and deeper liquidity makes cover cheaper.

@@ -87,7 +87,7 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
         );
         if (m.status === "unresolvable") {
           return (
-            <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+            <tr key={m.pubkey} className="border-b border-ink/10 last:border-0">
               {lead}
               <Td colSpan={5} className="!whitespace-normal text-error">
                 ✗ Waiting for a price: no Pyth sample passed the rules, and no Coinbase price was found yet. Ruky retries every minute and never guesses.
@@ -99,7 +99,7 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
         if (m.resolveSource === "coinbase_logged" || m.resolveSource === "coinbase_candle") {
           const expected = m.resolvePrice != null ? (m.resolvePrice > m.strike ? "yes" : "no") : null;
           return (
-            <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+            <tr key={m.pubkey} className="border-b border-ink/10 last:border-0">
               {lead}
               <Td colSpan={4} className="!whitespace-normal">
                 No Pyth sample passed the rules in the minute before expiry. Resolved from {resolvedFrom(m)}: {m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}
@@ -120,7 +120,7 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
         }
         const p = o.pyth;
         return (
-          <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+          <tr key={m.pubkey} className="border-b border-ink/10 last:border-0">
             {lead}
             <Td>{p ? usd(p.price, 4) : <span className="text-ink-mute">sample not recorded</span>}</Td>
             <Td>{p && o.lagSecs !== null ? <Check ok={o.fresh}>{hms(p.publishTime)} · {o.lagSecs}s before</Check> : "-"}</Td>
@@ -224,7 +224,7 @@ function HedgesTab({ d, now }: { d: Data; now: number }) {
   return (
     <Table head={["Book", "Market", "Expiry (UTC)", "Side", "Max payout", "Premium", "Status", "Paid", "Txs"]} minWidth={1080}>
       {rows.map((r) => (
-        <tr key={r.key} className="border-b border-ink-line/60 last:border-0">{r.cells}</tr>
+        <tr key={r.key} className="border-b border-ink/10 last:border-0">{r.cells}</tr>
       ))}
     </Table>
   );
@@ -256,7 +256,7 @@ function AlertsTab({ alerts, failedTxs }: { alerts: Data["alerts"]; failedTxs: n
           {alerts.map((a) => {
             const area = AREAS[a.type] ?? { label: a.type, next: "Retried on the next tick." };
             return (
-              <tr key={a.id} className="border-b border-ink-line/60 last:border-0">
+              <tr key={a.id} className="border-b border-ink/10 last:border-0">
                 <Td>
                   {(a.lastTs ?? a.ts).toISOString().slice(0, 19).replace("T", " ")}
                   {a.repeatCount > 1 ? <span className="text-ink-mute"> ×{a.repeatCount}</span> : null}
@@ -443,7 +443,7 @@ function Permissions({ t }: { t: TrustFacts | null }) {
       <div className="overflow-hidden rounded-[10px] border border-ink bg-cream">
         <Table head={["Action", "Who", "Rule", "Enforced by"]} minWidth={920}>
           {rows.map((r) => (
-            <tr key={r.action} className="border-b border-ink-line/60 last:border-0">
+            <tr key={r.action} className="border-b border-ink/10 last:border-0">
               <Td className="text-ink">{r.action}</Td>
               <Td>{r.who}</Td>
               <Td className="max-w-[460px] !whitespace-normal text-ink-soft">{r.rule}</Td>
@@ -470,7 +470,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
   };
 
   return (
-    <div className="space-y-24 lg:space-y-28">
+    <div className="space-y-14 lg:space-y-20">
       <div>
         <PageHead
           eyebrow={<><Link className="link" href="/proof">Proof</Link> · Every step checked</>}

@@ -8,7 +8,7 @@ Ruky
 
 ## One-line description
 
-Crash cover for SOL: if SOL falls 3% in the next 4 hours, Ruky pays you the loss, settled from Pyth on pm-AMM markets.
+Crash cover for SOL: if SOL falls 3% in the next 4 hours, Ruky pays you the loss.
 
 ## Track
 

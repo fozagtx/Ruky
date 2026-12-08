@@ -24,7 +24,7 @@ function Tile({ p, now }: { p?: DemoPeriod; now?: boolean }) {
         ? "border-ink-line bg-greige/70 text-ink-soft"
         : "border-dashed border-error/60 text-error"
     : now
-      ? "border-violet bg-[#5B47E01A] text-violet"
+      ? "border-violet bg-violet/10 text-violet"
       : "border-dashed border-ink-line text-ink-mute";
   const title = p ? (p.paid > 0 ? `Period ${p.n}: paid ${fmt2(p.paid)}` : p.bought ? `Period ${p.n}: expired` : `Period ${p.n}: skipped`) : now ? "Now" : "Next";
   return (
@@ -90,7 +90,7 @@ export function DemoRun({ setup, onClose, onOpenReal }: { setup: DemoSetup; onCl
             </p>
           </div>
 
-          <div className="rounded-[8px] border border-ink bg-white/40 px-4 py-4">
+          <div className="rounded-[8px] border border-ink bg-field/40 px-4 py-4">
             {last ? (
               <p
                 aria-live="polite"
@@ -206,7 +206,7 @@ export function DemoRun({ setup, onClose, onOpenReal }: { setup: DemoSetup; onCl
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "payout" }) {
   return (
-    <div className="rounded-[8px] border border-ink-line bg-white/40 px-3 py-2.5">
+    <div className="rounded-[8px] border border-ink-line bg-field/40 px-3 py-2.5">
       <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-soft">{label}</p>
       <p className={`num mt-1 text-[18px] leading-tight ${tone === "payout" ? "text-payout" : ""}`}>{value}</p>
       <p className="mt-0.5 font-mono text-[11px] text-ink-mute">{sub}</p>

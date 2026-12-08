@@ -116,7 +116,7 @@ export function BackerPositions({ endTs, title = "Your positions" }: { endTs?: n
               <table className="w-full min-w-[620px] text-left font-mono text-[13px]">
                 <tbody>
                   {ps.map((p) => (
-                    <tr key={p.id} className="border-b border-ink-line/60 last:border-0">
+                    <tr key={p.id} className="border-b border-ink/10 last:border-0">
                       <td className="px-4 py-2">{p.name ?? p.market.slice(0, 6)}</td>
                       <td className="px-4 py-2">
                         {p.mode === "sell" ? `Sold protection · ${p.side?.toUpperCase()} ${fmt(toUsdc(p.tokens))}` : "Liquidity"}

@@ -99,7 +99,7 @@ export function BackBatch({ batch, onDone }: { batch: BatchJson; onDone?: () => 
           <label className="label mt-6 block" htmlFor="lp-amt">
             You put in (mUSDC)
           </label>
-          <div className="mt-2 flex items-center rounded-[8px] border-2 border-ink bg-white px-4 py-2.5">
+          <div className="mt-2 flex items-center rounded-[8px] border-2 border-ink bg-field px-4 py-2.5">
             <input
               id="lp-amt"
               inputMode="decimal"
@@ -129,7 +129,7 @@ export function BackBatch({ batch, onDone }: { batch: BatchJson; onDone?: () => 
               </thead>
               <tbody>
                 {(split ?? []).map((p) => (
-                  <tr key={p.market} className="border-b border-ink-line/60 last:border-0">
+                  <tr key={p.market} className="border-b border-ink/10 last:border-0">
                     <td className="px-3 py-2">SOL &gt; {strikeUsd(p.strike)}</td>
                     <td className="px-3 py-2">
                       {Math.round(p.share * 100)}% · {fmt(toUsdc(p.amount))}
