@@ -2,13 +2,13 @@
 /**
  * Gives a visitor test money the moment they are signed in, so their first cover opens
  * in seconds. Runs once per wallet per page load, in the background. A returning visitor who
- * is already funded sees nothing. The same top-up also runs when a cover is opened
- * (lib/client/burner.ts), so this only moves the wait to before the click.
+ * is already funded sees nothing. It only tells them what they got: it never opens a cover.
+ * The same top-up also runs when a cover is opened (lib/client/burner.ts).
  */
 import { useEffect, useRef, useState } from "react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { NoTestMoney, getBalances, loadBurner } from "@/lib/client/burner";
-import { WELCOME_USDC, needsWelcome, welcomeFailureMatters, welcomeText, type Funds, type WelcomeToast } from "@/lib/client/welcome";
+import { WELCOME_USDC, needsWelcome, received, welcomeFailureMatters, welcomeText, type Funds, type WelcomeToast } from "@/lib/client/welcome";
 
 const SHOW_DONE_MS = 5_000;
 
@@ -44,7 +44,7 @@ export function WelcomeFunds() {
         const owner = await ensure(WELCOME_USDC);
         done.current.add(owner.toBase58());
         const after = await getBalances(conn, owner).catch(() => null);
-        if (mounted.current) setToast({ kind: "done", usdc: after?.usdc ?? WELCOME_USDC });
+        if (mounted.current) setToast({ kind: "done", usdc: received(before, after) || WELCOME_USDC });
       } catch (e) {
         // No instant retry: the click that opens a cover tries again, and so does the next page load.
         done.current.add(keyNow.current ?? key);

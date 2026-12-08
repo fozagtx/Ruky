@@ -31,8 +31,13 @@ export function welcomeFailureMatters(b: Funds | null): boolean {
 
 export type WelcomeToast = { kind: "working" } | { kind: "done"; usdc: number } | { kind: "failed"; detail: string };
 
+/** How much the wallet just received: what it holds now minus what it held before (nothing, for a new wallet). */
+export function received(before: Funds | null, after: Funds | null): number {
+  return Math.max(0, (after?.usdc ?? WELCOME_USDC) - (before?.usdc ?? 0));
+}
+
 export function welcomeText(t: WelcomeToast): string {
-  if (t.kind === "working") return "Adding test money to your wallet…";
-  if (t.kind === "done") return `Test money added: ${t.usdc.toFixed(2)} mUSDC. You can open a cover now.`;
+  if (t.kind === "working") return "Adding free test money to your wallet…";
+  if (t.kind === "done") return `You just got ${t.usdc.toFixed(2)} free test mUSDC to try Ruky. It is devnet money, not real.`;
   return t.detail.trim() || "Couldn't add test money. Try again in a minute.";
 }
