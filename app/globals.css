@@ -4,20 +4,27 @@
 
 :root {
   color-scheme: light;
-  /* Self-hosted via @fontsource (imported in app/layout.tsx). Volkhov is Google Fonts' Volkhov 400/700, normal and italic. */
-  --font-sans: "Volkhov";
-  --font-mono: "JetBrains Mono";
-  --font-badge: "Silkscreen";
+  /* Self-hosted via @fontsource (imported in app/layout.tsx). Geist, as in Wallet402. */
+  --font-sans: "Geist Sans";
+  --font-mono: "Geist Mono";
+  --font-badge: "Geist Mono";
   /* Theme colors, as space-separated channels so Tailwind can add opacity. Light is the default. */
-  --ink: 21 19 15;
-  --cream: 242 236 224;
-  --greige: 226 218 202;
+  /* Neutral light grey page, near-white cards, deep violet-ink text. No beige or cream. */
+  --ink: 29 23 48;
+  --cream: 252 252 253;
+  --greige: 244 244 246;
   --violet: 72 52 205;
   --payout: 17 104 62;
   --error: 150 32 20;
   --amber-soft: 243 223 191;
   --amber-line: 226 184 122;
   --field: 255 255 255;
+  /* Cards (Wallet402's soft grained surface). */
+  --surface: 252 252 253;
+  --surface-line: 214 214 220;
+  --surface-glow: 255 255 255;
+  --surface-glow-a: 0.88;
+  --surface-grain-a: 0.07;
 }
 html.dark {
   color-scheme: dark;
@@ -30,6 +37,11 @@ html.dark {
   --amber-soft: 62 48 26;
   --amber-line: 128 96 44;
   --field: 46 42 36;
+  --surface: 40 37 31;
+  --surface-line: 78 72 62;
+  --surface-glow: 255 255 255;
+  --surface-glow-a: 0.07;
+  --surface-grain-a: 0.05;
 }
 html.dark .logo-img {
   filter: invert(1);
@@ -59,7 +71,7 @@ body {
     -webkit-box-decoration-break: clone;
   }
   .btn-ink {
-    @apply inline-flex items-center justify-center rounded-[6px] bg-ink font-mono text-cream transition-colors hover:bg-ink/80 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-full bg-ink font-sans font-medium text-cream transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .chip {
     @apply rounded-[4px] border border-ink-line bg-cream px-3 py-1.5 font-mono text-[13px] text-ink-soft transition-colors hover:border-ink-mute hover:text-ink;
@@ -127,7 +139,7 @@ body {
   z-index: -1;
   top: -8rem;
   bottom: -3rem;
-  left: calc(50% - 50vw);
+  left: calc(50% - 50vw - var(--shell-half, 0px));
   width: 100vw;
   background-color: var(--bg-base);
   background-image: linear-gradient(rgb(21 19 15 / 0.56), rgb(21 19 15 / 0.56)), url("/landing-bg.webp"), var(--bg-soft);
@@ -144,40 +156,59 @@ body {
     background-position: 0 0, center top, center top;
   }
 }
-.site-bg {
+/* The home page hero: the same picture, filling the hero section (the nav floats over it). */
+.hero-bg {
   position: absolute;
-  inset-inline: 0;
-  top: 0;
+  inset: 0;
   z-index: -10;
-  height: 1080px;
   background-color: var(--bg-base);
-  background-image:
-    linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 960px, rgb(21 19 15 / 0) 1060px),
-    url("/landing-bg.webp"),
-    var(--bg-soft);
+  background-image: linear-gradient(rgb(21 19 15 / 0.58), rgb(21 19 15 / 0.58)), url("/landing-bg.webp"), var(--bg-soft);
   background-size: 100% 100%, cover, cover;
-  background-position: 0 0, 12% bottom, 12% bottom;
+  background-position: 0 0, 30% bottom, 30% bottom;
   background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
   pointer-events: none;
 }
-[data-landing] .protect-grid {
-  /* on a phone the picture ends just below the hero text */
-  grid-template-rows: auto auto auto auto auto;
+
+/* Dashboard shell: the sidebar is a card floating in the margin; pages sit to its right. */
+.app-shell {
+  --shell-half: 0px;
 }
-@media (min-width: 1024px) {
-  .site-bg {
-    height: calc(56.55vw + 150px); /* the picture's 1131 / 2000 shape, plus room above the pyramids */
-    background-image:
-      linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 700px, rgb(21 19 15 / 0) calc(100% - 20px)),
-      url("/landing-bg.webp"),
-      var(--bg-soft);
-    background-position: 0 0, left bottom, left bottom;
+@media (min-width: 768px) {
+  .app-shell {
+    --shell-half: 134px; /* half of the 268px sidebar, so the sky band still spans the whole window */
   }
-  [data-landing] .protect-grid {
-    /* picture height, minus the 128px of top padding and a little air */
-    grid-template-rows: minmax(calc(56.55vw - 2px), auto) auto auto;
+  .app-shell[data-collapsed="true"] {
+    --shell-half: 46px; /* half of the 92px rail */
+  }
+}
+
+/* Wallet402's grain: one fine noise layer, used by the landing's gradient band. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.1;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+html.dark .grain::after {
+  mix-blend-mode: screen;
+  opacity: 0.05;
+}
+/* The lines of the hero's example land one at a time. */
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
 
@@ -192,4 +223,75 @@ body {
     grid-template-areas: "head input" "chart cta" "outcome cta";
     align-items: start;
   }
+}
+
+/*
+ * Cards. Wallet402's surface: a soft off-white face, a grey hairline, a top highlight, fine grain and a
+ * gentle lift. Every card in the app uses it. Inside the dashboard shell the corners are square-ish.
+ */
+.surface {
+  position: relative;
+  isolation: isolate;
+  border-radius: 15px;
+  border: 1px solid rgb(var(--surface-line));
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.7), 0 12px 32px rgb(24 24 27 / 0.1);
+}
+html.dark .surface {
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.35);
+}
+.surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 0%, rgb(var(--surface-glow) / var(--surface-glow-a)), transparent 45%);
+  pointer-events: none;
+}
+.surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--surface-grain-a);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+html.dark .surface::after {
+  mix-blend-mode: screen;
+}
+a.surface:hover,
+button.surface:hover {
+  border-color: rgb(var(--ink) / 0.4);
+}
+.app-shell .surface,
+.app-shell .surface::before,
+.app-shell .surface::after {
+  border-radius: 6px;
+}
+
+
+/* Suggestion chips on the Start page, like Wallet402's light pills. */
+.ask-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--surface-line));
+  background: rgb(var(--surface));
+  padding: 0.5rem 0.9rem;
+  font-size: 14px;
+  line-height: 1.25;
+  color: rgb(var(--ink));
+  box-shadow: 0 4px 14px rgb(24 24 27 / 0.08);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.ask-chip:hover {
+  border-color: rgb(var(--ink) / 0.55);
+}
+.ask-chip:active {
+  transform: scale(0.98);
 }

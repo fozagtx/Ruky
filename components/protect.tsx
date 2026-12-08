@@ -5,7 +5,6 @@ import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney } from "@/lib/client/burner";
 import { openCover } from "@/lib/client/open-cover";
-import { Layers, Shield } from "lucide-react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { useWalletUi } from "@/lib/client/wallet-ui";
 import { getQuote, type PositionInput, type QuoteResult } from "@/app/actions";
@@ -68,15 +67,23 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   const walletUi = useWalletUi();
   /** "Open cover" was tapped with no wallet: continue once one is connected or chosen. */
   const [pendingOpen, setPendingOpen] = useState(false);
-  const [size, setSize] = useState("1000");
-  const [s, setS] = useState<Settings>(DEFAULTS);
+  const params = useSearchParams();
+  // The Start page (app/app/page.tsx) opens this with ?size=5000&period=24h&side=short.
+  const [size, setSize] = useState(() => {
+    const v = Number((params.get("size") ?? "").replace(/,/g, ""));
+    return Number.isFinite(v) && v >= 1 ? String(v) : "1000";
+  });
+  const [s, setS] = useState<Settings>(() => ({
+    ...DEFAULTS,
+    side: params.get("side") === "short" ? "short" : "long",
+    periodSecs: params.get("period") === "24h" ? 86_400 : DEFAULTS.periodSecs,
+  }));
   const [quote, setQuote] = useState<QuoteResult | null>(initial);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [adjust, setAdjust] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<{ text: string; detail?: string; noMoney: boolean } | null>(null);
   const [demo, setDemo] = useState<DemoSetup | null>(null);
-  const params = useSearchParams();
   const askedForDemo = params.get("demo") === "1";
   const ctaRef = useRef<HTMLDivElement>(null);
   const [, startTransition] = useTransition();
@@ -208,82 +215,34 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     <div id="protect" className="protect-grid grid scroll-mt-28 gap-8 lg:gap-x-14 lg:gap-y-10">
       <div className="min-w-0 [grid-area:head]">
         <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <p className="label inline-block rounded-full bg-night px-3 py-1.5 !text-paper">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
-          <p className="flex items-center gap-2.5 font-mono text-[14px] text-paper">
+          <p className="label inline-block rounded-full bg-ink px-3 py-1.5 !text-cream">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
+          <p className="flex items-center gap-2.5 font-mono text-[14px] text-ink-soft">
             <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
               <span className="h-[7px] w-[7px] rounded-full bg-violet" />
             </span>
-            <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-paper">{livePrice ? usd(livePrice) : "…"}</b>
+            <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{livePrice ? usd(livePrice) : "…"}</b>
             {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
           </p>
         </div>
-        <h1 className="text-headline font-normal text-paper">
+        <h2 className="text-headline font-medium tracking-[-0.045em] text-ink">
           Get paid if <Sol /> {verb}{" "}
           <span className="k-block whitespace-nowrap">{k ? usd(k) : "$…"}</span>
-        </h1>
+        </h2>
         {crash ? (
-          <>
-            {/* The one-liner: what Ruky is, in one sentence. */}
-            <p className="mt-7 max-w-[640px] text-[24px] font-bold leading-[1.25] text-paper sm:text-[28px]">
-              Crash cover for SOL: if SOL ends the {periodWord} about {movePct}% {s.side === "long" ? "down" : "up"}, Ruky pays you the loss.
-            </p>
-          </>
+          <p className="mt-6 max-w-[640px] text-[20px] font-medium leading-[1.3] text-ink sm:text-[22px]">
+            If SOL ends the {periodWord} about {movePct}% {s.side === "long" ? "down" : "up"}, Ruky pays you the loss.
+          </p>
         ) : (
-          <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-paper sm:text-[21px]">
+          <p className="mt-6 max-w-[640px] text-[18px] leading-[1.5] text-ink-soft sm:text-[20px]">
             Your perp is a bet on SOL. Ruky hedges the move that would hurt it. Sign once: it buys a hedge {every} for {span}, pays you when one wins,
             and rolls the next.
           </p>
         )}
-        <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
-          {wallet.publicKey ? (
-            <Link
-              href="/me"
-              className="inline-flex h-[48px] items-center justify-center rounded-full border border-paper bg-paper px-8 font-mono text-[16px] font-medium text-night transition-colors hover:bg-transparent hover:text-paper"
-            >
-              My covers
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={wallet.showWallet}
-              className="inline-flex h-[48px] items-center justify-center rounded-full border border-paper bg-paper px-8 font-mono text-[16px] font-medium text-night transition-colors hover:bg-transparent hover:text-paper"
-            >
-              {wallet.signingIn ? "Making your wallet…" : wallet.privyOn ? "Open app" : "Sign in"}
-            </button>
-          )}
-          <Link className="link font-mono text-[14px] !text-paper !decoration-paper" href="/try">
+        <p className="mt-5 font-mono text-[13px] text-ink-soft">
+          <Link className="link" href="/try">
             New here? Try it in 3 steps with test money →
           </Link>
-        </div>
-
-        {/* Onboarding: the two ways to use Ruky, and how each one goes. */}
-        <p className="label mb-3 mt-7 !text-paper">Two ways to use Ruky</p>
-        <div className="grid max-w-[680px] gap-3 sm:grid-cols-2">
-          <a
-            href="#ticket"
-            onClick={() => window.setTimeout(() => document.querySelector<HTMLInputElement>("#ticket input")?.focus({ preventScroll: true }), 350)}
-            className="group flex flex-col rounded-[10px] border border-paper/50 bg-night/70 px-4 py-3 text-paper transition-colors hover:border-paper hover:bg-night/75"
-          >
-            <span className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.14em]">
-              <Shield className="h-4 w-4" strokeWidth={1.75} /> Protect
-            </span>
-            <span className="mt-2 text-[16px] leading-snug">Insure your SOL or your long. Paid if SOL crashes.</span>
-            <span className="mt-2 whitespace-nowrap font-mono text-[12px] leading-relaxed text-paper">Type SOL → pick 4h or 24h → sign once</span>
-            <span className="mt-2 font-mono text-[13px] underline decoration-paper underline-offset-4">Start a cover →</span>
-          </a>
-          <Link
-            href="/underwrite"
-            className="group flex flex-col rounded-[10px] border border-paper/50 bg-night/70 px-4 py-3 text-paper transition-colors hover:border-paper hover:bg-night/75"
-          >
-            <span className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.14em]">
-              <Layers className="h-4 w-4" strokeWidth={1.75} /> Earn
-            </span>
-            <span className="mt-2 text-[16px] leading-snug">Back other people&rsquo;s covers, earn the spread. You can lose if SOL crosses a line.</span>
-            <span className="mt-2 whitespace-nowrap font-mono text-[12px] leading-relaxed text-paper">Pick batch → add mUSDC → settles</span>
-            <span className="mt-2 font-mono text-[13px] underline decoration-paper underline-offset-4">Back a batch →</span>
-          </Link>
-        </div>
-
+        </p>
       </div>
 
       <div className="min-w-0 [grid-area:chart]">
@@ -354,7 +313,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
 
   function renderInput() {
     return (
-      <Slip route="ruky/cover/new" cursor meta={quoteAge !== null ? `quote · ${quoteAge}s ago` : "quote · …"}>
+      <Slip route="ruky/cover/new" meta={quoteAge !== null ? `quote · ${quoteAge}s ago` : "quote · …"}>
         <label className="label block pt-3" htmlFor="size">
           {crash ? "How much SOL you hold, in USD" : "Position size"}
         </label>

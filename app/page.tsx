@@ -1,5 +1,7 @@
 import { Protect } from "@/components/protect";
-import { Bento, BuiltOn, CtaBand, Faq, HowItWorks } from "@/components/landing";
+import { LandingHero } from "@/components/landing-hero";
+import { SiteFooter } from "@/components/site-footer";
+import { Bento, BuiltOn, CtaBand, Faq, HERO_EXAMPLE, HowItWorks } from "@/components/landing";
 import { latestPrice } from "@/lib/server/queries";
 import { getQuote } from "./actions";
 
@@ -12,16 +14,19 @@ export default async function Home() {
     : null;
   return (
     <>
-      {/* The pyramids picture behind the top of the page (app/globals.css, .site-bg). */}
-      <div aria-hidden className="site-bg" />
-      <div data-landing className="space-y-14 lg:space-y-20">
-      <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
-      <HowItWorks />
-      <BuiltOn />
-      <Bento />
-      <Faq />
-      <CtaBand />
-      </div>
+      {/* Wallet402's landing: floating nav, hero over the pyramids picture, then cards. */}
+      <LandingHero example={HERO_EXAMPLE} />
+      <main className="mx-auto max-w-page px-5 pb-16 pt-10 sm:px-10 lg:px-14">
+        <div data-landing className="space-y-20 lg:space-y-28">
+          <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
+          <HowItWorks />
+          <BuiltOn />
+          <Bento />
+          <Faq />
+          <CtaBand />
+        </div>
+      </main>
+      <SiteFooter theme />
     </>
   );
 }

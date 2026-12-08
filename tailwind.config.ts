@@ -14,13 +14,10 @@ const config: Config = {
         payout: "rgb(var(--payout) / <alpha-value>)",
         error: "rgb(var(--error) / <alpha-value>)",
         amber: { soft: "rgb(var(--amber-soft) / <alpha-value>)", line: "rgb(var(--amber-line) / <alpha-value>)" },
-        // Fixed in both themes: text and pills that sit on the pyramids picture.
         field: "rgb(var(--field) / <alpha-value>)",
-        paper: "rgb(242 236 224 / <alpha-value>)",
-        night: "rgb(21 19 15 / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         badge: ["var(--font-badge)", "monospace"],
       },

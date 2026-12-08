@@ -46,7 +46,30 @@ export function Badge({ children, tone = "ink" }: { children: ReactNode; tone?: 
   );
 }
 
-/** A cover slip: card with an ink header showing its route. */
+/** A card (Wallet402's soft surface) with a quiet header row showing its route. */
+/** Plain words for a card's title: the old "ruky/cover/stop" style names read like a terminal. */
+const SLIP_LABELS: Record<string, string> = {
+  payoff: "Payoff",
+  "cover/current": "This period",
+  "cover/stop": "Stop this cover",
+  "cover/periods": "Every period",
+  "cover/new": "Your cover",
+  "at-each-period-end": "At each period end",
+  "live/long": "Simulated long",
+  "live/short": "Simulated short",
+  "keeper/log": "Keeper log",
+  "batch/back": "Back this batch",
+  "batch/sell": "Sell protection",
+  resolver: "Settlement",
+  "program/limits": "What the keeper can do",
+};
+export function slipLabel(route: string): string {
+  const k = route.replace(/^ruky\//, "");
+  if (SLIP_LABELS[k]) return SLIP_LABELS[k];
+  const words = k.replace(/[/-]/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function Slip({
   route,
   meta,
@@ -61,10 +84,10 @@ export function Slip({
   className?: string;
 }) {
   return (
-    <section className={`overflow-hidden rounded-[10px] border border-ink bg-cream ${className}`}>
-      <header className="flex items-center justify-between gap-4 bg-ink px-5 py-3 font-mono text-[13px] text-cream sm:px-6">
-        <span className={cursor ? "cursor-block" : ""}>{route}</span>
-        {meta ? <span className="text-cream/85">{meta}</span> : null}
+    <section className={`surface overflow-hidden ${className}`}>
+      <header className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-3 text-[13px] text-ink-soft sm:px-6">
+        <span className="font-medium text-ink">{slipLabel(route)}</span>
+        {meta ? <span className="font-mono text-[12px]">{meta}</span> : null}
       </header>
       <div className="px-5 py-5 sm:px-6 sm:py-6">{children}</div>
     </section>
@@ -88,14 +111,15 @@ export function Acct({ addr, label }: { addr: string; label?: string }) {
   );
 }
 
-export function PageHead({ eyebrow, title, sub }: { eyebrow: ReactNode; title: ReactNode; sub?: ReactNode }) {
+export function PageHead({ eyebrow, title, sub, children }: { eyebrow: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="page-band mb-12">
       <div className="max-w-[900px]">
-        <p className="label mb-5 inline-block rounded-full bg-night px-3 py-1.5 !text-paper">{eyebrow}</p>
-        <h1 className="font-sans text-[clamp(36px,3.6vw,60px)] font-normal leading-[1.04] tracking-[-0.03em] text-paper">{title}</h1>
-        {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-paper">{sub}</p> : null}
+        <p className="mb-5 inline-block rounded-full border border-white/25 bg-black/45 px-3 py-1.5 font-mono text-[12px] uppercase tracking-[0.14em] text-white">{eyebrow}</p>
+        <h1 className="font-sans text-[clamp(34px,3.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-white">{title}</h1>
+        {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-white">{sub}</p> : null}
       </div>
+      {children ? <div className="mt-9 max-w-[980px]">{children}</div> : null}
     </div>
   );
 }
@@ -103,7 +127,7 @@ export function PageHead({ eyebrow, title, sub }: { eyebrow: ReactNode; title: R
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: "payout" | "violet" }) {
   const c = tone === "payout" ? "text-payout" : tone === "violet" ? "text-violet" : "text-ink";
   return (
-    <div className="rounded-[8px] border border-ink-line bg-cream px-5 py-4">
+    <div className="surface px-5 py-4">
       <p className="label">{label}</p>
       <p className={`num mt-2 text-[26px] leading-none ${c}`}>{value}</p>
     </div>
@@ -111,7 +135,23 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-[8px] border border-dashed border-ink-line px-5 py-8 text-center font-mono text-[13px] text-ink-mute">{children}</p>;
+  return <p className="surface px-5 py-8 text-center text-[14px] text-ink-mute">{children}</p>;
+}
+
+/**
+ * Budget used, as a row of small boxes (Wallet402's meter): one box per slice, spent slices filled.
+ * Any spend lights the first box, so a small amount never looks like nothing.
+ */
+export function Meter({ used, limit, label, boxes = 20, height = 20 }: { used: number; limit: number; label: string; boxes?: number; height?: number }) {
+  const ratio = limit > 0 ? Math.min(1, Math.max(0, used / limit)) : 0;
+  const filled = used > 0 ? Math.max(1, Math.round(ratio * boxes)) : 0;
+  return (
+    <div role="meter" aria-label={label} aria-valuenow={used} aria-valuemin={0} aria-valuemax={limit} className="flex gap-[3px]" style={{ height }}>
+      {Array.from({ length: boxes }, (_, i) => (
+        <span key={i} className={`min-w-0 flex-1 rounded-[3px] ${i < filled ? "bg-ink" : "border border-ink/15 bg-field/60"}`} />
+      ))}
+    </div>
+  );
 }
 
 /** Solana's mark (official geometry and gradient), used beside "SOL". */
