@@ -39,7 +39,7 @@ export function SiteFooter() {
         <div>
           <Link href="/" className="flex items-center gap-2.5" aria-label="ruky home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={34} height={32} className="logo-img h-[32px] w-auto" />
+            <img src="/logo-sm.png" alt="" width={34} height={32} className="logo-img h-[32px] w-auto" />
             <span className="font-sans text-[28px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
             <Badge>DEVNET</Badge>
           </Link>

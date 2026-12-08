@@ -107,6 +107,17 @@ html,
 body {
   overflow-x: clip;
 }
+/*
+ * The picture is on screen from the first paint, not after the 450 KB file arrives: a 96 x 54 copy of it
+ * is inlined here (about 300 bytes of data, no request) and drawn stretched under the real picture, on a dark
+ * brown that matches its tone. The real file is preloaded in app/layout.tsx and replaces the soft copy
+ * when it lands. If you change the picture, make the small copy again: resize it to 96 x 54, save it as
+ * webp, and paste it as base64 below.
+ */
+:root {
+  --bg-soft: url("data:image/webp;base64,UklGRjABAABXRUJQVlA4ICQBAABwCQCdASpgADYAPrVOnEonJKMhsVJ8WOAWiUAZTwbcf1zYOc5E3G1RYkI0Rvc7T+Q+lQbd//Ag5xIjGlNQqF1oh8lw+kkALRmJACokg3JIxLUlbwAA/up5LOdI//wH8S/ytUv//ggv4gv6HMrM7qRYzduYag+pf+bNOj1ZRGTI5mKoXS7quMWL7vNAL2oPMgZly7zWld1W2cnLrNrNTaTz3qXunundh3v3XzgtLjFl5V7pnkSvfrH9Rie8U+dBhlXL1DVHkYmVKfUV+9BZnm13Ddvw+1T8wfz8tsjpjsaxhAcf7w1XOc45xSCgm7Q237ZiIc6pqB25B8OPqtlj3EIX+qAnOqkhjggYiLX4PNoCBLdp4ikgAc+u1DRu1Nf1gPsiAAAA");
+  --bg-base: #4b2d17;
+}
 .page-band {
   position: relative;
 }
@@ -118,9 +129,10 @@ body {
   bottom: -3rem;
   left: calc(50% - 50vw);
   width: 100vw;
-  background-image: linear-gradient(rgb(21 19 15 / 0.56), rgb(21 19 15 / 0.56)), url("/landing-bg.webp");
-  background-size: 100% 100%, auto 900px;
-  background-position: 0 0, 30% 0;
+  background-color: var(--bg-base);
+  background-image: linear-gradient(rgb(21 19 15 / 0.56), rgb(21 19 15 / 0.56)), url("/landing-bg.webp"), var(--bg-soft);
+  background-size: 100% 100%, auto 900px, auto 900px;
+  background-position: 0 0, 30% 0, 30% 0;
   background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
@@ -128,8 +140,8 @@ body {
 }
 @media (min-width: 1024px) {
   .page-band::before {
-    background-size: 100% 100%, 100% auto;
-    background-position: 0 0, center top;
+    background-size: 100% 100%, 100% auto, 100% auto;
+    background-position: 0 0, center top, center top;
   }
 }
 .site-bg {
@@ -138,11 +150,13 @@ body {
   top: 0;
   z-index: -10;
   height: 1080px;
+  background-color: var(--bg-base);
   background-image:
     linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 960px, rgb(21 19 15 / 0) 1060px),
-    url("/landing-bg.webp");
-  background-size: 100% 100%, cover;
-  background-position: 0 0, 12% bottom;
+    url("/landing-bg.webp"),
+    var(--bg-soft);
+  background-size: 100% 100%, cover, cover;
+  background-position: 0 0, 12% bottom, 12% bottom;
   background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
@@ -157,8 +171,9 @@ body {
     height: calc(56.55vw + 150px); /* the picture's 1131 / 2000 shape, plus room above the pyramids */
     background-image:
       linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 700px, rgb(21 19 15 / 0) calc(100% - 20px)),
-      url("/landing-bg.webp");
-    background-position: 0 0, left bottom;
+      url("/landing-bg.webp"),
+      var(--bg-soft);
+    background-position: 0 0, left bottom, left bottom;
   }
   [data-landing] .protect-grid {
     /* picture height, minus the 128px of top padding and a little air */

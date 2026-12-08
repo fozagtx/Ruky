@@ -32,6 +32,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* The pyramids picture is every page's background: fetch it first, not after the CSS is read. */}
+        <link rel="preload" as="image" href="/landing-bg.webp" type="image/webp" fetchPriority="high" />
         {/* Apply the saved theme before the first paint so a dark page does not flash light. */}
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('ruky-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}" }} />
       </head>
