@@ -1,6 +1,6 @@
 # Ruky: copy and paste
 
-Limits: the card is 280 characters, the full description is 5,000. The About below is 4543.
+Limits: the card is 280 characters, the full description is 5,000. The About below is 4802.
 
 ## Short description (the card)
 
@@ -51,6 +51,6 @@ A renewal costs a fraction of a cent, so a 4-hour cover is worth making. Settlem
 
 ## What is live
 
-92 markets created on Solana devnet with test mUSDC, 86 resolved from Pyth, none waiting. The program, keeper, indexer and app are in the repo. 11 wallets outside Ruky opened 10 covers, and one has paid out: it cost 1.43 mUSDC and paid 4.24 mUSDC to the owner 12 seconds after expiry, resolved from Pyth at $58.7385. The app builds every transaction and asks your wallet only to sign, whether that is an email or Google account, a Solana wallet, or a test wallet in the browser.
+96 markets created on Solana devnet with test mUSDC, 89 resolved from Pyth, none waiting. The program, keeper, indexer and app are in the repo. 12 wallets outside Ruky opened 11 covers. At 20:00 GMT two 4-hour covers renewed on their own: the market resolved from Pyth at $59.9874, the hedge expired, and the next period's cover was bought within 8 seconds. The 20:00 Earn batch settled and paid its backer 0.018 mUSDC of creator fees. One hourly cover has paid out: it cost 1.43 mUSDC and paid 4.24 mUSDC to the owner 12 seconds after expiry, resolved from Pyth at $58.7385. The app builds every transaction and asks your wallet only to sign, whether that is an email or Google account, a Solana wallet, or a test wallet in the browser.
 
 Next: mainnet, then open it up. Backers already add liquidity to the same pm-AMM markets Ruky buys cover from, so more backers means cheaper cover. A quote and open-cover API will let wallets, terminals and agents embed crash cover.
