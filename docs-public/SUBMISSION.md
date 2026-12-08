@@ -1,10 +1,10 @@
 # Ruky: copy and paste
 
-Limits: the full description is 5,000 characters. The About below is 4543.
+Limits: the card is 280 characters, the full description is 5,000. The About below is 4543.
 
 ## Short description (the card)
 
-Crash cover for SOL, built on pm-AMM. Two products on one engine: Protect pays you when SOL ends a 4-hour or 24-hour period past your line, and Earn lets you back a batch of those covers for the pool's spread. Sign once and the cover renews every period. The most it costs you is the premium. Settled from Pyth on Solana devnet.
+Crash cover for SOL, built on pm-AMM. Two products on one engine: Protect pays you if SOL ends a 4 or 24-hour period past your line, Earn lets you back a batch of covers for the pool's spread. Sign once and it renews. The most it costs you is the premium. Settled from Pyth.
 
 ## About (full description)
 
