@@ -1,12 +1,22 @@
 # Ruky
 
-**Automatic hedge that pays you when SOL moves against your perp.** Long? It pays when SOL drops sharply. Short? It pays when SOL spikes. Fund a budget once and it rebuys the hedge every period until you stop it.
+Ruky is autonomous insurance for perp positions on Solana. You tell Ruky about a perp you already hold and fund a cover budget once. Ruky's on-chain vault buys pm-AMM protection for that position every period, settles each hedge market from Pyth when it expires, sends any payout to your wallet and rolls into the next period with no more signatures until you stop it or the budget runs out. On the other side, anyone can **back a batch**: provide the liquidity, or sell the protection, that covers buy.
+
+**Live (Solana devnet):** [app](https://ruky-cf9c.onrender.com) · [try it in a minute](https://ruky-cf9c.onrender.com/try) · [proof, counted from the chain](https://ruky-cf9c.onrender.com/proof) · [back a batch](https://ruky-cf9c.onrender.com/underwrite) · demo video: link added at submission · [demo steps](docs-public/DEMO.md)
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets. Ruky resolves each market itself from the Pyth SOL/USD price ([who resolves](#who-resolves-the-markets)). Runs on **Solana devnet** with test money (mUSDC).
 
-Just want to see how it works? Press **Try the demo** on the home page. It plays your exact cover period by period as a practice run: no money spent, nothing signed.
+Just want to see it work without signing? Open [`/?demo=1`](https://ruky-cf9c.onrender.com/?demo=1): it plays a cover period by period as a practice run, nothing signed or spent.
 
 > Protection is partial and not guaranteed. Devnet only.
+
+---
+
+## Proven on devnet
+
+Every number on [`/proof`](https://ruky-cf9c.onrender.com/proof) (and [`/api/proof`](https://ruky-cf9c.onrender.com/api/proof)) is read from devnet transactions on Ruky's markets and program, with Ruky's own wallets counted apart from everyone else's.
+
+One paid hedge, end to end, with no one signing after the buy: the demo book (a **simulated** perp, hedged with a **real** devnet swap) bought YES on `SOL > 59.25 @ 03:15 UTC` for 1.37 mUSDC, the market settled from Pyth, and the claim paid 4.50 mUSDC. [buy](https://solscan.io/tx/2QSbCLaxXPv71LTmWFP2VNFJBnm9cET2hv8FqgYR4u8umFz5HXCvdBrE7tvtjrsxszPt9afQaD8f6UjCWKxCeSWL?cluster=devnet) · [claim](https://solscan.io/tx/34BJFELimof18bt3RuvDhfwH4DPQf5Y6657qVnLq3sKtEQNhunSbhTLWfUbC7L2TbfSeDqJvUm5cd8mtsKPFG5JZ?cluster=devnet)
 
 ---
 
@@ -45,6 +55,37 @@ A $1,000 long at entry $56.00 with a 1-hour period and 75% cover:
 | Cost | | $3.01 premium |
 
 The strike, token count and premium come from `lib/hedge/math.ts`. That example is the golden unit test.
+
+### How a cover behaves
+
+Example, same cover, four hourly periods. K stays at $55.80 (entry − 0.5 sd) and each hedge is 9.00 NO tokens. The premium is the quote at entry; the real one moves with SOL.
+
+| Period | SOL at start | K | Premium | SOL at end | Hedge payout | Perp P&L | Net |
+|---|---|---|---|---|---|---|---|
+| 1 | $56.00 | $55.80 | $3.01 | $56.25 | $0.00 | +$4.46 | +$1.45 |
+| 2 | $56.25 | $55.80 | $3.01 | $55.50 | +$9.00 | −$13.39 | −$7.40 |
+| 3 | $55.50 | $55.80 | $3.01 | $55.95 | $0.00 | +$8.04 | +$5.03 |
+| 4 | $55.95 | $55.80 | $3.01 | $55.20 | +$9.00 | −$13.39 | −$7.40 |
+| Total | | | $12.04 | | +$18.00 | −$14.28 | −$8.32 |
+
+Without the cover the same four hours lose $14.28. With it they lose $8.32, and no period loses more than the worst case the quote showed.
+
+## Back a batch
+
+A batch is every market that ends at the same time. On [`/underwrite`](https://ruky-cf9c.onrender.com/underwrite) you can take the other side of the covers in it:
+
+- **Sell protection**: one swap into the side that pays if SOL holds. You win what the covers' side loses.
+- **Back the whole batch**: deposit liquidity into every market in the batch, split by cover demand. You collect after settlement.
+
+Ruky pays its whole creator-fee share to batch backers from the builder wallet after each batch settles. This payout is off-chain.
+
+## Why pm-AMM
+
+Ruky creates a fresh market for any strike and end time on demand. A constant-product pool bleeds its LPs as the outcome becomes certain near expiry; an order book needs someone quoting every strike; LMSR needs a subsidy per market sized up front. pm-AMM's liquidity decays with the square root of time left, so the LP's loss is spread evenly over the market's life and one seed makes a market tradable from its first second. Its solvency guard means a winning token always redeems for 1 mUSDC, so a payout can never get stuck.
+
+## Why Solana
+
+Rolling a hedge every period costs fractions of a cent in fees. Settlement and the payout land seconds after expiry. Pyth's SOL/USD price is native on Solana, so each market is resolved from the same feed a perp venue would use.
 
 ---
 
@@ -136,12 +177,14 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 
 | Route | What it shows |
 |---|---|
-| `/` | Protect: one input, live quote, open a cover with your wallet (or a test wallet), or try the demo (`/?demo=1`) |
+| `/` | Protect: one input, live quote (worst case first), open a cover with your wallet (or a test wallet), or try the demo (`/?demo=1`) |
+| `/try` | Three steps for a first visit: a devnet wallet, a 1-hour cover, or selling protection |
+| `/underwrite` | Back a batch: sell protection or provide liquidity, collect after settlement |
+| `/proof` | Traction counted from the chain, outside wallets apart from Ruky's, the last 50 transactions, what failed |
 | `/c/[pubkey]` | One cover: periods, hedges, payouts, every tx on Solscan |
 | `/me` | Your covers |
 | `/live` | Live keeper log (server-sent events) and the simulated demo book |
 | `/markets` | Every pm-AMM market Ruky created, with seed, resolution and txs |
-| `/traction` | Covers, volume, premiums, payouts, creator fees |
 | `/how` | The math, the guards and the limits |
 | `/verify` | Every resolution re-checked against the rules, hedge status, keeper alerts, one market's full lifecycle, and who holds which key (read live) |
 
@@ -234,4 +277,20 @@ To change the RPC later, edit `RPC_URL` in Render's environment settings and red
 curl -X POST https://<your-app>/api/admin/halt -H "Authorization: Bearer $ADMIN_HALT_TOKEN"
 ```
 
-This pauses the program on chain and stops the keeper. Only the offline admin key can unpause. Users can still close their covers.
+This pauses the program on chain and stops the keeper. Users can still close their covers. Only the offline admin key can unpause:
+
+```bash
+ADMIN_WALLET=<admin keypair file> pnpm unpause
+```
+
+The keeper sees the admin's unpause and resumes by itself within a minute. The breaker (three failed sends in a row) stops things the same way; `/api/health` lists the cause under `problems`.
+
+---
+
+## Built during the hackathon
+
+All Ruky code was written during the Solana Perps and Prediction Markets hackathon, from 1 December 2026. The first commit is 5 December; the app landed on 6 December.
+
+Open-source components: `@pm-amm/sdk` 0.2.0 and its IDL, Anchor 0.32.1, Solana wallet adapter, Next.js, Drizzle ORM, Recharts, Pyth push feeds.
+
+Feedback on building with the pm-AMM SDK: [FEEDBACK.md](FEEDBACK.md). License: [MIT](LICENSE).
