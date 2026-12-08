@@ -11,8 +11,8 @@ import { QuoteLines } from "@/components/quote-lines";
 import { SellProtection } from "@/components/underwrite/sell-protection";
 import { hhmm, type BatchJson } from "@/components/underwrite/shared";
 
-/** Step 2: a $1,000 SOL long, covered for one 1-hour period at 75%. */
-const COVER: PositionInput = { side: "long", size: 1_000, periodSecs: 3_600, periods: 1, coverPct: 0.75 };
+/** Step 2: $1,000 of SOL, insured against a 3% drop for one 4-hour period. */
+const COVER: PositionInput = { side: "long", size: 1_000, periodSecs: 14_400, periods: 1, coverPct: 1 };
 /** Test money for the whole page: one cover budget plus a sell. */
 const FUND_USDC = 30;
 const COVER_KEY = "ruky:try:cover";
@@ -154,7 +154,7 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
         {fundErr ? <p className="mt-2 font-mono text-[13px] text-error">{fundErr}</p> : null}
       </Step>
 
-      <Step n={2} title="Protect a $1,000 SOL long for 1 hour" done={!!cover}>
+      <Step n={2} title="Insure $1,000 of SOL against a 3% drop" done={!!cover}>
         <div className="max-w-[560px]">
           <QuoteLines quote={quote} side="long" periodSecs={COVER.periodSecs} periods={COVER.periods} now={now} />
           {quoteErr ? <p className="mt-2 font-mono text-[12px] text-error">{quoteErr}</p> : null}
@@ -172,14 +172,14 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
               disabled={!quote || !!busy || !!quote?.priceCapHit}
               onClick={open}
             >
-              {busy ?? "Open cover · sign once"}
+              {busy ?? "Insure it · sign once"}
             </button>
           )}
-          {quote?.priceCapHit ? <p className="mt-2 font-mono text-[12px] text-error">Hedge price above 0.80 right now. Try again in a minute.</p> : null}
+          {quote?.priceCapHit ? <p className="mt-2 font-mono text-[12px] text-error">Cover price above 0.80 right now. Try again in a minute.</p> : null}
           {err ? <p className="mt-2 font-mono text-[13px] text-error">{err}</p> : null}
           <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">
-            75% cover, one period. Ruky buys the hedge for the next batch, settles it from Pyth, and pays your wallet if it wins. You can stop the cover
-            any time on its page.
+            One 4-hour period, ending at the next 00, 04, 08, 12, 16 or 20 GMT. Ruky buys the cover on the pm-AMM, settles it from Pyth, and pays
+            your wallet if SOL ends at or below the line. You can stop the cover any time on its page.
           </p>
         </div>
       </Step>

@@ -18,9 +18,9 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Ruky · automatic hedge for your SOL perp",
+  title: "Ruky · crash cover for SOL",
   description:
-    "Automatic hedge that pays you when SOL moves against your perp. Long? It pays when SOL drops sharply. Short? It pays when SOL spikes. Fund a budget once and it rebuys the hedge every period until you stop it. Devnet.",
+    "Insure your SOL against a crash. If SOL falls 3% in the next 4 hours, or 10% in the next 24, Ruky pays you the loss, settled from Pyth on a pm-AMM market. Sign once and it renews every period until you stop it. Solana devnet.",
 };
 
 export const viewport: Viewport = { themeColor: "#F2ECE0", colorScheme: "light" };

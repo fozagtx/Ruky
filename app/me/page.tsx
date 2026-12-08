@@ -79,7 +79,7 @@ export default function MePage() {
         <div className="max-w-[640px]">
           <Empty>You have no covers yet.</Empty>
           <Link href="/" className="btn-ink mt-6 h-[60px] w-full text-[17px]">
-            Protect a perp
+            Insure your SOL
           </Link>
         </div>
       ) : (

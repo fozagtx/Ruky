@@ -8,17 +8,15 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
     links: [
       { label: "Protect", href: "/" },
       { label: "My covers", href: "/me" },
-      { label: "Live", href: "/live" },
-      { label: "Markets", href: "/markets" },
-      { label: "Back a batch", href: "/underwrite" },
+      { label: "Earn", href: "/underwrite" },
       { label: "Proof", href: "/proof" },
-      { label: "Verify", href: "/verify" },
     ],
   },
   {
     title: "Learn",
     links: [
       { label: "How it works", href: "/how" },
+      { label: "Try it in 3 steps", href: "/try" },
       { label: "FAQ", href: "/#faq" },
       { label: "System health", href: "/api/health" },
     ],
@@ -44,7 +42,7 @@ export function SiteFooter() {
             <Badge>DEVNET</Badge>
           </Link>
           <p className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-soft">
-            Automatic hedge that pays you when SOL moves against your perp.
+            Crash cover for SOL. Pays you when SOL drops past your line, settled from Pyth.
           </p>
         </div>
         {COLS.map((c) => (

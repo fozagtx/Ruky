@@ -63,7 +63,31 @@ export async function healthFacts() {
 }
 
 export async function coversByOwner(owner: string) {
-  return db.query.covers.findMany({ where: eq(schema.covers.owner, owner), orderBy: desc(schema.covers.createdAt) });
+  const covers = await db.query.covers.findMany({ where: eq(schema.covers.owner, owner), orderBy: desc(schema.covers.createdAt) });
+  if (!covers.length) return [];
+  // What each cover cost and what it paid back, hedge by hedge (raw mUSDC, 6 dp).
+  const sums = await db
+    .select({
+      cover: schema.hedges.cover,
+      hedges: count(),
+      won: sum(dsql<number>`case when ${schema.hedges.status} = 'won' then 1 else 0 end`),
+      premium: sum(schema.hedges.premium),
+      payout: sum(schema.hedges.payout),
+    })
+    .from(schema.hedges)
+    .where(inArray(schema.hedges.cover, covers.map((c) => c.pubkey)))
+    .groupBy(schema.hedges.cover);
+  const by = new Map(sums.map((r) => [r.cover, r]));
+  return covers.map((c) => {
+    const r = by.get(c.pubkey);
+    return {
+      ...c,
+      hedgeCount: r?.hedges ?? 0,
+      hedgesWon: Number(r?.won ?? 0),
+      premiumPaid: BigInt(r?.premium ?? 0),
+      paidOut: BigInt(r?.payout ?? 0),
+    };
+  });
 }
 
 export async function coverDetail(pubkey: string) {
@@ -242,4 +266,31 @@ export async function verification() {
       alerts24h: alerts24h?.n ?? 0,
     },
   };
+}
+
+/* ---------- price chart ---------- */
+
+export const CHART_HOURS = [1, 6, 24] as const;
+
+/**
+ * Logged Pyth SOL/USD prices for the last `hours`, one point per bucket (the last
+ * sample in it), so the chart stays near 360 points; plus open markets' strikes.
+ */
+export async function priceHistory(hours: number) {
+  const nowSecs = Math.floor(Date.now() / 1000);
+  const since = nowSecs - hours * 3_600;
+  // A literal, not a bind parameter: DISTINCT ON must match ORDER BY exactly.
+  const bucket = dsql.raw(String(Math.max(10, Math.round((hours * 3_600) / 360))));
+  const rows = await db.execute<{ t: number; p: number }>(dsql`
+    select distinct on (publish_time / ${bucket}) publish_time as t, price as p
+    from price_samples
+    where asset = 'SOL' and source = 'pyth' and publish_time >= ${since}
+    order by publish_time / ${bucket}, publish_time desc`);
+  const markets = await db.query.markets.findMany({
+    where: and(eq(schema.markets.status, "live"), gte(schema.markets.endTs, nowSecs)),
+    columns: { pubkey: true, name: true, strike: true, endTs: true },
+    orderBy: schema.markets.endTs,
+    limit: 12,
+  });
+  return { points: Array.from(rows, (r) => ({ t: Number(r.t), p: Number(r.p) })), markets };
 }

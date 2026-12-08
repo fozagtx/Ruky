@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney } from "@/lib/client/burner";
@@ -11,6 +12,8 @@ import { nextPeriodEnd } from "@/lib/keeper/schedule";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
 import { DemoRun } from "./demo-run";
 import { QuoteLines } from "./quote-lines";
+import { CRASH_MOVE, isCrash } from "@/lib/hedge/math";
+import { PriceChart } from "./price-chart";
 import { Pyth, Slip, Sol, usd } from "./ui";
 
 type Side = "long" | "short";
@@ -31,7 +34,13 @@ const PERIOD_OPTS: { secs: number; label: string }[] = [
   { secs: 14_400, label: "4h" },
   { secs: 86_400, label: "24h" },
 ];
-const DEFAULTS: Settings = { side: "long", entry: "", periodSecs: 3_600, periods: 24, coverPct: 0.75, venue: "" };
+const DEFAULTS: Settings = { side: "long", entry: "", periodSecs: 14_400, periods: 6, coverPct: 1, venue: "" };
+
+/** The two crash covers, shown on the ticket. The hourly hedge stays under Adjust. */
+const CRASH_OPTS = [
+  { secs: 14_400, label: "Next 4 hours", move: CRASH_MOVE[14_400] ?? 0.03 },
+  { secs: 86_400, label: "Next 24 hours", move: CRASH_MOVE[86_400] ?? 0.1 },
+];
 const VENUES = ["", "Drift", "Pacifica", "Phoenix", "Other"];
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -149,6 +158,9 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   const { every, span } = cadence(s.periodSecs, s.periods);
   const k = quote?.strike;
   const verb = s.side === "long" ? "drops to" : "rises past";
+  const crash = isCrash(s.periodSecs);
+  const movePct = Math.round((CRASH_MOVE[s.periodSecs] ?? 0) * 100);
+  const periodWord = s.periodSecs === 86_400 ? "next 24 hours" : `next ${s.periodSecs / 3_600} hours`;
   const quoteAge = quote && now !== null ? Math.max(0, Math.round((now - quote.quotedAt) / 1000)) : null;
   const livePrice = quote?.spot ?? spot;
   const liveTime = quote?.spotTime ?? spotTime;
@@ -185,13 +197,24 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   return (
     <div id="protect" className="protect-grid grid scroll-mt-28 gap-10 lg:gap-x-16 lg:gap-y-14">
       <div className="min-w-0 [grid-area:head]">
-        <p className="label mb-6">Protect your perp</p>
+        <p className="label mb-6">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
         <h1 className="text-headline font-normal">
           Get paid if <Sol /> {verb}{" "}
           <span className="k-block whitespace-nowrap">{k ? usd(k) : "$…"}</span>
         </h1>
         <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-ink-soft sm:text-[21px]">
-          Sign once. Ruky buys a hedge {every} for {span}, pays you when one wins, and rolls the next.
+          {crash ? (
+            <>
+              Insure the SOL you hold, or your long, against a crash. If SOL {s.side === "long" ? "falls" : "rises"}{" "}
+              {movePct}% in the {periodWord}, Ruky pays you the loss. Settled from Pyth, paid automatically, no claim to file. Sign once; it renews{" "}
+              {every} for {span} at the same line.
+            </>
+          ) : (
+            <>
+              Your perp is a bet on SOL. Ruky hedges the move that would hurt it. Sign once: it buys a hedge {every} for {span}, pays you when one
+              wins, and rolls the next.
+            </>
+          )}
         </p>
         <p className="mt-6 flex items-center gap-2.5 font-mono text-[14px] text-ink-soft">
           <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
@@ -200,6 +223,20 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{livePrice ? usd(livePrice) : "…"}</b>
           {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
         </p>
+        <p className="mt-3 font-mono text-[14px]">
+          <Link className="link" href="/try">
+            New here? Try it in 3 steps with test money →
+          </Link>
+        </p>
+      </div>
+
+      <div className="min-w-0 [grid-area:chart]">
+        <PriceChart
+          initialHours={6}
+          showMarkets={false}
+          strike={k ?? null}
+          strikeLabel={k ? `pays ${s.side === "long" ? "at or below" : "above"} ${usd(k)}` : undefined}
+        />
       </div>
 
       <div className="min-w-0 [grid-area:input]">{renderInput()}</div>
@@ -223,13 +260,13 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         </p>
         <div className="mt-2 flex items-center justify-between gap-4">
           <p className="text-[22px] leading-tight sm:text-[28px]">
-            Hedge expires · <span className="num">~{quote ? fmt2(quote.premium) : "…"}</span> mUSDC spent
+            {crash ? "Cover ends" : "Hedge expires"} · <span className="num">~{quote ? fmt2(quote.premium) : "…"}</span> mUSDC spent
           </p>
           <span className="chip shrink-0 !px-2.5 !py-1 text-[12px]" aria-label="rolls">↻</span>
         </div>
         <div className="dotted mt-7" />
         <p className="label mt-5">
-          Then Ruky buys the next hedge · {Math.max(0, s.periods - 1)} of {s.periods} left
+          {crash ? "Then it renews" : "Then Ruky buys the next hedge"} · {Math.max(0, s.periods - 1)} of {s.periods} left
         </p>
       </Slip>
 
@@ -263,7 +300,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     return (
       <Slip route="ruky/cover/new" cursor meta={quoteAge !== null ? `quote · ${quoteAge}s ago` : "quote · …"}>
         <label className="label block pt-3" htmlFor="size">
-          Position size
+          {crash ? "How much SOL you hold, in USD" : "Position size"}
         </label>
         <div className="mt-4 flex items-center rounded-[8px] border-2 border-ink bg-white px-5 py-3 shadow-[0_0_0_4px_rgba(91,71,224,0.12)]">
           <input
@@ -286,12 +323,22 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             </button>
           ))}
         </div>
+        <div className="mt-6">
+          <Seg
+            options={CRASH_OPTS.map((o) => ({ v: o.secs, label: `${o.label} · ${s.side === "long" ? "−" : "+"}${Math.round(o.move * 100)}%` }))}
+            value={s.periodSecs}
+            onChange={(v) => setS((x) => ({ ...x, periodSecs: v }))}
+          />
+          {!crash ? <p className="mt-2 font-mono text-[12px] text-ink-mute">Hourly hedge selected (advanced). Pick a cover above to switch back.</p> : null}
+        </div>
         <div className="dotted mt-7" />
         <div className="mt-5 flex items-start justify-between gap-4 font-mono text-[14px] leading-[1.7] text-ink-soft">
           <p>
             <Sol mark="h-[11px] w-auto" /> {s.side} · entry {quote ? usd(quote.entry) : "live"}
             <br />
-            every {periodLabel(s.periodSecs)} × {s.periods} · {Math.round(s.coverPct * 100)}% cover
+            {crash
+              ? `renews ${every} × ${s.periods} · pays ${Math.round(s.coverPct * 100)}% of the loss`
+              : `every ${periodLabel(s.periodSecs)} × ${s.periods} · ${Math.round(s.coverPct * 100)}% cover`}
             {s.venue ? <> · {s.venue}</> : null}
           </p>
           <button type="button" className="link text-ink" onClick={() => setAdjust(true)}>
@@ -315,7 +362,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           disabled={!quote || !input || !!busy || !!capHit}
           onClick={open}
         >
-          {busy ?? "Open cover · sign once"}
+          {busy ?? (crash ? "Insure my SOL · sign once" : "Open cover · sign once")}
         </button>
         {capHit ? (
           <p className="mt-4 font-mono text-[12px] uppercase tracking-[0.06em] text-error">
@@ -346,8 +393,8 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           </div>
         ) : null}
         <p className="mt-5 font-mono text-[13px] leading-relaxed text-ink-soft">
-          One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC of devnet test money into your vault. Only you can withdraw. Ruky doesn&apos;t touch
-          your perp. The demo is a practice run: nothing is signed or spent.
+          One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC of devnet test money into your vault. Only you can withdraw, and you can stop
+          any time. Ruky never touches your SOL or your perp. The demo is a practice run: nothing is signed or spent.
         </p>
       </div>
     );
@@ -444,7 +491,7 @@ function AdjustSheet({
             </div>
           </div>
           <div>
-            <p className="label mb-2.5">Hedge every</p>
+            <p className="label mb-2.5">Renew every (4h and 24h are crash covers; 1h is the hourly hedge)</p>
             <Seg options={PERIOD_OPTS.map((o) => ({ v: o.secs, label: o.label }))} value={d.periodSecs} onChange={(v) => set("periodSecs", v)} />
             {DEMO_PERIOD ? <p className="mt-2 font-mono text-[12px] text-ink-mute">{Math.round(DEMO_PERIOD / 60)}m is a devnet demo period.</p> : null}
           </div>
@@ -464,7 +511,7 @@ function AdjustSheet({
           <div>
             <p className="label mb-2.5">Cover</p>
             <Seg amber options={[0.25, 0.5, 0.75, 1].map((v) => ({ v, label: `${v * 100}%` }))} value={d.coverPct} onChange={(v) => set("coverPct", v)} />
-            <p className="mt-2.5 text-[13px] text-ink-soft">How much of the loss at the reference stop the hedge pays back.</p>
+            <p className="mt-2.5 text-[13px] text-ink-soft">How much of the loss Ruky pays back: down to the crash line for a crash cover, to the reference stop for the hourly hedge.</p>
           </div>
           <div>
             <p className="label mb-2.5">Venue (optional)</p>

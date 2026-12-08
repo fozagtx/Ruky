@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { marketsList } from "@/lib/server/queries";
 import { Acct, Empty, PageHead, Tx, usd, usdc } from "@/components/ui";
 import { resolvedFrom } from "@/lib/resolved-from";
@@ -18,7 +19,7 @@ export default async function MarketsPage() {
   return (
     <div>
       <PageHead
-        eyebrow="Markets"
+        eyebrow={<><Link className="link" href="/proof">Proof</Link> · Every market</>}
         title="Every pm-AMM market Ruky made"
         sub="Each one asks whether SOL closes above a strike at a set minute. Ruky seeds it, hedges into it, and resolves it from the logged Pyth price. If no Pyth price exists for that minute, it uses Coinbase and says so. YES wins only if the price is strictly above the strike."
       />

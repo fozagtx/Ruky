@@ -38,7 +38,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
       <LiveRefresh ref_={c.pubkey} />
       {searchParams.opened ? (
         <p className="mb-8 rounded-[8px] border border-violet bg-cream px-5 py-3 font-mono text-[13px]">
-          Cover open. Ruky buys the first hedge within a minute.
+          Cover open. Ruky buys the first period's cover within a minute.
         </p>
       ) : null}
       <PageHead
@@ -62,7 +62,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Budget left" value={<Acct addr={c.pubkey} label={`${usdc(c.budgetLeft)}`} />} />
             <Stat label="Paid you" value={`${usdc(paid)}`} tone={paid > 0n ? "payout" : undefined} />
-            <Stat label="Spent on hedges" value={usdc(spent)} />
+            <Stat label="Spent on cover" value={usdc(spent)} />
             <Stat label="Periods" value={`${c.periodsDone} / ${c.periodsTotal}`} />
           </div>
 
@@ -78,7 +78,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
               </div>
             ) : (
               <p className="font-mono text-[14px] text-ink-soft">
-                {c.status === "active" ? "No hedge held right now. The keeper buys the next one shortly." : "No open hedge."}
+                {c.status === "active" ? "No cover held right now. The keeper buys the next one shortly." : "No open cover."}
               </p>
             )}
           </Slip>
@@ -86,7 +86,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
           <section>
             <p className="label mb-4">Hedges and payouts</p>
             {hedges.length === 0 ? (
-              <Empty>No hedges yet.</Empty>
+              <Empty>No periods yet.</Empty>
             ) : (
               <div className="overflow-x-auto rounded-[8px] border border-ink-line bg-cream">
                 <table className="w-full min-w-[720px] text-left font-mono text-[13px]">
@@ -158,15 +158,15 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
               closed={c.status === "closed"}
               notice={
                 waiting
-                  ? "This period's market has no valid price yet. Ruky keeps trying. You can stop the cover at any time and get your unspent budget and hedge tokens back."
+                  ? "This period's market has no valid price yet. Ruky keeps trying. You can stop the cover at any time and get your unspent budget and cover tokens back."
                   : attention
-                    ? `The keeper hit repeated errors on this cover${c.lastError ? ` (${c.lastError})` : ""}. It retries every 10 minutes. You can stop the cover at any time and get your unspent budget and hedge tokens back.`
+                    ? `The keeper hit repeated errors on this cover${c.lastError ? ` (${c.lastError})` : ""}. It retries every 10 minutes. You can stop the cover at any time and get your unspent budget and cover tokens back.`
                     : undefined
               }
             />
           </Slip>
           <div className="rounded-[8px] border border-ink-line px-5 py-4 font-mono text-[12px] leading-relaxed text-ink-soft">
-            Owner <Acct addr={c.owner} />. Payouts go straight to this wallet. Ruky&apos;s keeper can only buy capped hedges with this budget; it cannot withdraw it.
+            Owner <Acct addr={c.owner} />. Payouts go straight to this wallet. Ruky&apos;s keeper can only buy capped cover with this budget; it cannot withdraw it.
           </div>
         </aside>
       </div>

@@ -77,12 +77,13 @@ body {
 
 /* Open-cover screen: one DOM order, two layouts (spec: 390 is one column). */
 .protect-grid {
-  grid-template-areas: "head" "input" "outcome" "cta";
+  grid-template-areas: "head" "input" "chart" "outcome" "cta";
 }
 @media (min-width: 1024px) {
   .protect-grid {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    grid-template-areas: "head input" "outcome cta";
+    /* Like a trading screen: price chart and outcome on the left, the order ticket on the right. */
+    grid-template-areas: "head input" "chart cta" "outcome cta";
     align-items: start;
   }
 }

@@ -24,7 +24,7 @@ export default async function BatchPage({ params, searchParams }: { params: { ba
         eyebrow={
           <>
             <Link className="link" href="/underwrite">
-              Back a batch
+              Earn
             </Link>
           </>
         }

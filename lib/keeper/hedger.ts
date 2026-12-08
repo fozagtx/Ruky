@@ -3,7 +3,7 @@ import { PublicKey } from "@solana/web3.js";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { ata, isLong, type CoverAccount } from "@/lib/solana/ruky-client";
-import { initialPriceBps, plan, stdDev } from "@/lib/hedge/math";
+import { CRASH_SEED_USDC, initialPriceBps, isCrash, plan, stdDev } from "@/lib/hedge/math";
 import { quoteSwap } from "@/lib/hedge/pm-amm-helpers";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
@@ -32,6 +32,8 @@ export function hedgeTarget(c: CoverAccount, spot: number) {
     strike: coverStrike(c),
     tokensRaw: BigInt(Math.round(p.tokens * 1e6)),
     yesBps: initialPriceBps(spot, coverStrike(c), sd),
+    /** Crash covers buy far from the money: their markets get a deeper seed. */
+    seedRaw: isCrash(c.periodSecs) ? BigInt(CRASH_SEED_USDC * 1e6) : undefined,
   };
 }
 
@@ -109,7 +111,7 @@ export async function runHedger(): Promise<void> {
         retryAt.set(key, endTs - c.periodSecs);
         continue;
       }
-      const market = await ensureMarket({ strike: t.strike, endTs, targetYesBps: t.yesBps, buyAtTs: nowTs + 20, owner: "cover" });
+      const market = await ensureMarket({ strike: t.strike, endTs, targetYesBps: t.yesBps, buyAtTs: nowTs + 20, owner: "cover", seedRaw: t.seedRaw });
       if (!market) {
         retryAt.set(key, nowTs + 60);
         continue;

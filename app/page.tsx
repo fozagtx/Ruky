@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const px = await latestPrice().catch(() => null);
   const initial = px
-    ? await getQuote({ side: "long", size: 1000, periodSecs: 3_600, periods: 24, coverPct: 0.75 }).catch(() => null)
+    ? await getQuote({ side: "long", size: 1000, periodSecs: 14_400, periods: 6, coverPct: 1 }).catch(() => null)
     : null;
   return (
     <div className="space-y-28 lg:space-y-36">
