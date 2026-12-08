@@ -5,6 +5,7 @@ import { healthFacts, latestPrice } from "@/lib/server/queries";
 import { readClient } from "@/lib/server/chain";
 import { keeper, isHalted, keeperStepErrors } from "@/lib/keeper";
 import { demoPeriodSecs } from "@/lib/keeper/demo-book";
+import { BUILDER_LOW_SOL, MARKET_SOL } from "@/lib/keeper/treasury";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,10 @@ export async function GET() {
   if (facts && facts.coversNeedingAttention > 0) problems.push(`${facts.coversNeedingAttention} cover(s) need attention`);
   if (facts?.oldestWaitingEndTs != null && nowSecs - facts.oldestWaitingEndTs > 30 * 60) {
     problems.push(`a market has waited for a price for ${Math.round((nowSecs - facts.oldestWaitingEndTs) / 60)} min`);
+  }
+  const builderSol = wallets.builder?.sol;
+  if (builderSol != null && builderSol < BUILDER_LOW_SOL) {
+    problems.push(`builder wallet low on SOL (${builderSol.toFixed(3)}); each new market needs about ${MARKET_SOL} SOL of rent`);
   }
   const demoAge = minsAgo(facts?.demoBookLastOpenAt);
   // A pair opens once per demo period; allow three periods before calling it stuck.

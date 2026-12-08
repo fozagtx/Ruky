@@ -35,7 +35,7 @@ export default async function UnderwritePage() {
           <BatchActions batch={batchJson(live)} />
         </div>
       ) : (
-        <Empty>No batch is open right now. A new one opens within 15 minutes; this page updates by itself.</Empty>
+        <Empty>No batch is open right now. A new one opens within the hour; this page updates by itself.</Empty>
       )}
 
       {next.length ? (

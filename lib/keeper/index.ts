@@ -13,7 +13,10 @@ import { runRebates } from "./rebates";
 import { runIndexer } from "@/lib/proof/indexer";
 import { runRoller } from "./roller";
 import { runDemoBook } from "./demo-book";
+import { runTreasury } from "./treasury";
 import { onTxOutcome } from "./tx";
+import { configPda } from "@/lib/solana/ruky-client";
+import { accountKeys, decodeIxs } from "@/lib/solana/decode";
 import { recordStepError, stepErrors, type StepErrorView } from "./state";
 
 const TICK_MS = 10_000;
@@ -35,7 +38,7 @@ interface KeeperState {
 /** Errors per step in the last hour, including errors before any send. */
 export const keeperStepErrors = (): Record<string, StepErrorView> => stepErrors();
 
-const g = globalThis as unknown as { __rukyKeeper?: KeeperState };
+const g = globalThis as unknown as { __rukyKeeper?: KeeperState; __rukyResumeCheckAt?: number };
 export const keeper: KeeperState = (g.__rukyKeeper ??= {
   started: false,
   instance: randomUUID(),
@@ -87,6 +90,34 @@ export async function halt(reason: string): Promise<string | null> {
   return sig;
 }
 
+/**
+ * The breaker pauses the program and halts the keeper; only the admin key can
+ * unpause. When the program is unpaused and the admin signed a set_paused after
+ * the halt, the admin chose to resume, so the keeper does. If the breaker's own
+ * pause never landed, there is no such transaction and the keeper stays halted.
+ */
+async function resumeAfterUnpause(): Promise<boolean> {
+  if (Date.now() - (g.__rukyResumeCheckAt ?? 0) < 60_000) return false;
+  g.__rukyResumeCheckAt = Date.now();
+  const { conn, ruky } = keeperEnv();
+  const cfg = await ruky.fetchConfig().catch(() => null);
+  if (!cfg || cfg.paused) return false;
+  const row = await db.query.keeperState.findFirst({ where: eq(schema.keeperState.key, "halted") });
+  const haltedAt = Math.floor((row?.updatedAt.getTime() ?? 0) / 1000);
+  const sigs = await conn.getSignaturesForAddress(configPda(), { limit: 25 }, "confirmed").catch(() => []);
+  for (const s of sigs) {
+    if (s.err || (s.blockTime ?? 0) < haltedAt) continue;
+    const tx = await conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" }).catch(() => null);
+    if (!tx || accountKeys(tx)[0] !== config.wallets.admin) continue;
+    if (!decodeIxs(tx).some((i) => i.program === "ruky" && i.name === "set_paused")) continue;
+    await setFlag("halted", false, `admin unpaused in ${s.signature}`);
+    keeper.consecutiveFailures = 0;
+    await logEvent("info", "breaker", "The admin unpaused the program. The keeper resumes.", { sig: s.signature });
+    return true;
+  }
+  return false;
+}
+
 async function step(name: string, fn: () => Promise<void>) {
   try {
     await fn();
@@ -103,7 +134,8 @@ async function tick() {
     keeper.leader = await acquireLease();
     if (!keeper.leader) return;
     await step("price", logPrices);
-    if (await isHalted()) return;
+    await step("treasury", runTreasury);
+    if ((await isHalted()) && !(await resumeAfterUnpause())) return;
     const cfg = await keeperEnv().ruky.fetchConfig();
     if (!cfg) {
       if (!warnedNoConfig) await logEvent("warn", "config", "Ruky config not initialized on-chain; keeper idle");

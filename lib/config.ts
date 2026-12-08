@@ -8,8 +8,12 @@ export const config = {
   rpcUrl: "https://api.devnet.solana.com",
   collateralMint: "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   keeperEnabled: true,
-  /** Seconds per demo-book period, on the same 15-minute grid as covers (>= 300). null = 1 hour. */
-  demoPeriodSecs: 900 as number | null,
+  /**
+   * Seconds per demo-book period, on the same grid as covers (>= 300). null = 1 hour.
+   * Each period opens two markets, and pm-AMM never refunds a market's rent (about
+   * 0.032 SOL from the builder), so the demo book runs hourly: about 1.5 SOL a day.
+   */
+  demoPeriodSecs: 3_600 as number | null,
   seedUsdc: 50,
   /** Most mUSDC the builder keeps locked as seed in markets that have not been reclaimed yet. */
   maxLockedSeedUsdc: 800,
@@ -45,6 +49,7 @@ export const config = {
     claimsPerDay: 12,
     claimsPerIpPerDay: 2,
     builderReserveUsdc: 300,
-    builderReserveSol: 0.5,
+    /** Test SOL stops below this; the rest is kept for market rent (lib/keeper/treasury.ts). */
+    builderReserveSol: 0.25,
   },
 } as const;
