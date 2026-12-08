@@ -4,7 +4,7 @@ Limits: the full description is 5,000 characters. The About below is 4444.
 
 ## Short description (the card)
 
-Crash cover for SOL. Pick 4 or 24 hours, and if SOL ends the period past your line, Ruky pays your loss, with no claim to file. Sign once and it renews every period. The most it can cost you is the premium. Settled from Pyth on pm-AMM markets. Live on Solana devnet.
+Crash cover for SOL, built on pm-AMM. Two products on one engine: Protect pays you when SOL ends a 4-hour or 24-hour period past your line, and Earn lets you back a batch of those covers for the pool's spread. Sign once and the cover renews every period. The most it costs you is the premium. Settled from Pyth on Solana devnet.
 
 ## About (full description)
 
