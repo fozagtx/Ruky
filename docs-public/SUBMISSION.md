@@ -8,7 +8,7 @@ Ruky
 
 ## One-line description (tagline)
 
-Crash cover for SOL. If SOL falls 3% in the next 4 hours, Ruky pays you the loss.
+Crash cover for SOL. If SOL ends the next 4 hours about 3% down, Ruky pays you the loss.
 
 ## Short description (the card under the title)
 

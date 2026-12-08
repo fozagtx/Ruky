@@ -225,7 +225,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           <>
             {/* The one-liner: what Ruky is, in one sentence. */}
             <p className="mt-7 max-w-[640px] text-[24px] font-bold leading-[1.25] text-paper sm:text-[28px]">
-              Crash cover for SOL: if SOL {s.side === "long" ? "falls" : "rises"} {movePct}% in the {periodWord}, Ruky pays you the loss.
+              Crash cover for SOL: if SOL ends the {periodWord} about {movePct}% {s.side === "long" ? "down" : "up"}, Ruky pays you the loss.
             </p>
           </>
         ) : (
@@ -393,7 +393,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             <Sol mark="h-[11px] w-auto" /> {s.side} · entry {quote ? usd(quote.entry) : "live"}
             <br />
             {crash
-              ? `renews ${every} × ${s.periods} · pays ${Math.round(s.coverPct * 100)}% of the loss`
+              ? `renews ${every} × ${s.periods} · pays up to ${Math.round(s.coverPct * 100)}% of the loss`
               : `every ${periodLabel(s.periodSecs)} × ${s.periods} · ${Math.round(s.coverPct * 100)}% cover`}
             {s.venue ? <> · {s.venue}</> : null}
           </p>

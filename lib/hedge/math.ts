@@ -170,7 +170,9 @@ export function payoffSeries(p: Position, pl: Plan, points = 61): PayoffPoint[] 
 
 /** Budget for the whole cover: premium per period with headroom for price moves. */
 export function budgetFor(premiumPerPeriod: number, periods: number, headroom = 1) {
-  const perPeriodCap = premiumPerPeriod * 1.5;
+  // 2.5x the quote: the pm-AMM price can move between the quote and the keeper's buy (other covers buy the same market),
+  // and a cap too tight buys fewer tokens than the loss at the line. The budget is refundable and the program caps the price at 0.80.
+  const perPeriodCap = premiumPerPeriod * 2.5;
   return { perPeriodCap, budget: Math.max(perPeriodCap, premiumPerPeriod * periods * headroom) };
 }
 
