@@ -13,7 +13,7 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 import { PrivyProvider, useLogin, usePrivy } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
-import { config } from "@/lib/config";
+import { getRpcUrl } from "@/lib/rpc";
 import { SIGNED_IN_EVENT } from "./wallet-ui";
 
 export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
@@ -74,14 +74,14 @@ function Bridge({ children }: { children: ReactNode }) {
   return <BridgeContext.Provider value={value}>{children}</BridgeContext.Provider>;
 }
 
-const wsUrl = (http: string) => http.replace(/^http/, "ws");
-
 export function RukyPrivyProvider({ children }: { children: ReactNode }) {
   const rpcs = useMemo(
     () => ({
       "solana:devnet": {
-        rpc: createSolanaRpc(config.rpcUrl),
-        rpcSubscriptions: createSolanaRpcSubscriptions(wsUrl(config.rpcUrl)),
+        // Ruky's own /api/rpc, never the public endpoint. Ruky only asks Privy to sign (the transaction is sent and
+        // polled through /api/rpc), so nothing subscribes; this socket address is Ruky's own and is never opened.
+        rpc: createSolanaRpc(getRpcUrl()),
+        rpcSubscriptions: createSolanaRpcSubscriptions(getRpcUrl().replace(/^http/, "ws")),
         blockExplorerUrl: "https://solscan.io/?cluster=devnet",
       },
     }),

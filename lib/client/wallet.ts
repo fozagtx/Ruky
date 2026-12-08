@@ -16,6 +16,7 @@ import { DEEPLINK_WALLETS, startSign, type Resume } from "./deeplink";
 import { useWalletUi } from "./wallet-ui";
 import { usePrivyBridge } from "./privy";
 import { friendlyTxError, sendSigned } from "./send";
+import { confirmSignature } from "@/lib/rpc";
 
 export type WalletKind = "wallet" | "test";
 export type { Resume };
@@ -104,8 +105,8 @@ export function useRukyWallet() {
           if (rejected(e)) throw new Error("You cancelled it in your wallet.");
           throw e;
         }
-        const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-        if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+        const res = await confirmSignature(conn, sig, lastValidBlockHeight);
+        if (res.err) throw new Error(`transaction failed: ${JSON.stringify(res.err)}`);
         window.dispatchEvent(new Event("ruky:balances"));
         return sig;
       }
@@ -142,8 +143,8 @@ export function useRukyWallet() {
         if (rejected(e)) throw new Error("You cancelled it in your wallet.");
         throw e;
       }
-      const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-      if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+      const res = await confirmSignature(conn, sig, lastValidBlockHeight);
+      if (res.err) throw new Error(`transaction failed: ${JSON.stringify(res.err)}`);
       window.dispatchEvent(new Event("ruky:balances"));
       return sig;
     },

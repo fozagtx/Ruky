@@ -25,6 +25,7 @@ import { PYTH_SOL_USD_FEED } from "../lib/solana/constants";
 import { readPythPrice } from "../lib/solana/pyth";
 import { RukyClient, coverPda } from "../lib/solana/ruky-client";
 import { nextPeriodEnd } from "../lib/keeper/schedule";
+import { serverRpcUrl } from "../lib/keeper/rpc-url";
 
 const RUKY_URL = (process.env.RUKY_URL ?? "https://rukytrade.xyz").replace(/\/$/, "");
 const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
@@ -52,7 +53,7 @@ async function main() {
   const force = process.argv.includes("--force");
   const kp = loadKeypair();
   const owner = kp.publicKey;
-  const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confirmed");
+  const conn = new Connection(serverRpcUrl(), "confirmed");
   const mint = new PublicKey(config.collateralMint);
   console.log(`demo wallet ${owner.toBase58()}`);
   if (!config.internalWallets.includes(owner.toBase58())) {

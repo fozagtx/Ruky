@@ -3,6 +3,7 @@ import { config } from "@/lib/config";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import { RukyClient } from "@/lib/solana/ruky-client";
+import { serverRpcUrl } from "./rpc-url";
 
 function secret(name: string): Keypair {
   const v = process.env[name];
@@ -21,8 +22,7 @@ export interface KeeperEnv {
   demoPeriodSecs: number | null;
 }
 
-/** Server-side RPC: a private endpoint from RPC_URL when set (it holds an API key), else the public one. */
-export const serverRpcUrl = () => process.env.RPC_URL?.trim() || config.rpcUrl;
+export { serverRpcUrl };
 
 let cached: KeeperEnv | null = null;
 

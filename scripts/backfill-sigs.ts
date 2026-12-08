@@ -11,10 +11,10 @@
 import "dotenv/config";
 import postgres from "postgres";
 import { Connection, PublicKey } from "@solana/web3.js";
-import { config } from "../lib/config";
+import { serverRpcUrl } from "../lib/keeper/rpc-url";
 
 const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
-const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confirmed");
+const conn = new Connection(serverRpcUrl(), "confirmed");
 
 async function oldestSig(addr: PublicKey): Promise<string | null> {
   let before: string | undefined;

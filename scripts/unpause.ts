@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { config } from "../lib/config";
 import { RukyClient } from "../lib/solana/ruky-client";
+import { serverRpcUrl } from "../lib/keeper/rpc-url";
 
 async function main() {
   const path = process.env.ADMIN_WALLET?.replace(/^~/, homedir());
@@ -21,7 +22,7 @@ async function main() {
   if (admin.publicKey.toBase58() !== config.wallets.admin) {
     throw new Error(`${admin.publicKey.toBase58()} is not Ruky's admin (${config.wallets.admin}).`);
   }
-  const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confirmed");
+  const conn = new Connection(serverRpcUrl(), "confirmed");
   const ruky = new RukyClient(conn, new PublicKey(config.collateralMint));
   const cfg = await ruky.fetchConfig();
   if (!cfg) throw new Error("Ruky config not found on-chain.");

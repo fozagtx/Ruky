@@ -234,8 +234,7 @@ Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. **Open app** 
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Postgres connection string |
-| `RPC_URL` | Server and keeper RPC. Use a dedicated devnet endpoint (for example Helius) in production |
-| `NEXT_PUBLIC_RPC_URL` | Browser RPC. Public, so do not put a private key here |
+| `RPC_URL` | Server, keeper and browser RPC. Use a dedicated devnet endpoint (for example Helius) in production. The browser never sees it: its calls go to `/api/rpc` (`lib/rpc.ts`), which forwards them from the server, and it confirms transactions by polling, with no websocket |
 | `COLLATERAL_MINT`, `NEXT_PUBLIC_COLLATERAL_MINT` | mUSDC mint |
 | `KEEPER_SECRET` | Base58 secret key. Must match `config.keeper` |
 | `BUILDER_SECRET` | Base58 secret key. Must match `config.market_authority` |
