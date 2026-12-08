@@ -263,7 +263,7 @@ pnpm tsx scripts/e2e-devnet.ts --period 600 --periods 2   # real devnet cover, c
 
 The end-to-end script opens a real cover and watches the keeper buy, resolve, pay and roll. It then closes the cover and checks that the owner got back exactly `budget - premiums + payouts`. It takes about 25 minutes with 10-minute periods.
 
-Spending guards and the demo period are set in `lib/config.ts`, not in the environment: `seedUsdc` (50 mUSDC per market), `maxLockedSeedUsdc` (800 mUSDC locked as seed at once), `maxMarketsPerHour`, and `demoPeriodSecs` (3600: the demo book opens a pair every hour, because each market costs the builder about 0.032 SOL of rent that pm-AMM never refunds).
+Spending guards and the demo period are set in `lib/config.ts`, not in the environment: `seedUsdc` (50 mUSDC per market), `maxLockedSeedUsdc` (1,500 mUSDC locked as seed at once, so about five crash-cover markets of 250), `maxMarketsPerHour`, and `demoPeriodSecs` (3600: the demo book opens a pair every hour, because each market costs the builder about 0.032 SOL of rent that pm-AMM never refunds).
 
 ---
 
