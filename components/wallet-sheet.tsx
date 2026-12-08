@@ -45,6 +45,13 @@ export function WalletSheet({ error }: { error: string | null }) {
   useEffect(() => {
     if (picked && ext.connected) ui.hide();
   }, [picked, ext.connected, ui]);
+  /** Hand over to Privy's own sign-in window; this sheet closes so it doesn't sit on top. */
+  function pickEmail() {
+    if (ext.connected) void ext.disconnect();
+    if (ui.deeplink) ui.forgetDeeplink();
+    ui.hide();
+    w.emailLogin?.();
+  }
 
   const connectView = wantConnect || !w.ready;
   // Injected wallets (desktop extensions, or a wallet's in-app browser) connect right here.
@@ -100,6 +107,28 @@ export function WalletSheet({ error }: { error: string | null }) {
               </div>
 
               {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
+
+              {w.emailLogin ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={pickEmail}
+                    disabled={w.emailPending}
+                    className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
+                  >
+                    <span>Continue with email</span>
+                    <span className="text-[12px] text-cream/70">{w.emailPending ? "Creating your wallet…" : "no app needed →"}</span>
+                  </button>
+                  <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
+                    Privy creates a Solana wallet for your email. You sign with a code, nothing to install.
+                  </p>
+                  <div className="flex items-center gap-3 pt-2 font-mono text-[12px] text-ink-mute">
+                    <span className="dotted flex-1" />
+                    or a wallet you have
+                    <span className="dotted flex-1" />
+                  </div>
+                </div>
+              ) : null}
 
               {appButtons ? (
                 <div className="space-y-2">
