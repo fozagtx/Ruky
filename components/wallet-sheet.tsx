@@ -45,6 +45,13 @@ export function WalletSheet({ error }: { error: string | null }) {
   useEffect(() => {
     if (picked && ext.connected) ui.hide();
   }, [picked, ext.connected, ui]);
+  /** Hand over to Privy's own sign-in window; this sheet closes so it doesn't sit on top. */
+  function pickEmail() {
+    if (ext.connected) void ext.disconnect();
+    if (ui.deeplink) ui.forgetDeeplink();
+    ui.hide();
+    w.emailLogin?.();
+  }
 
   const connectView = wantConnect || !w.ready;
   // Injected wallets (desktop extensions, or a wallet's in-app browser) connect right here.
@@ -95,11 +102,37 @@ export function WalletSheet({ error }: { error: string | null }) {
           {connectView ? (
             <>
               <div>
-                <p className="text-[26px] leading-tight">Connect a wallet</p>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">Your wallet signs your cover and receives the payouts.</p>
+                <p className="text-[26px] leading-tight">Sign in</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+                  {w.emailLogin
+                    ? "Use your email. Ruky makes a Solana wallet for you: it signs your cover and receives the payouts. Nothing to install."
+                    : "Use a Solana wallet you already have, or try Ruky with a test wallet kept in this browser."}
+                </p>
               </div>
 
               {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
+
+              {w.emailLogin ? (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={pickEmail}
+                    disabled={w.emailPending}
+                    className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
+                  >
+                    <span>Sign in with email</span>
+                    <span className="text-[12px] text-cream/70">{w.emailPending ? "Making your wallet…" : "code by email →"}</span>
+                  </button>
+                  <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
+                    We email you a code. Privy then makes your Solana wallet, and you use it like any other.
+                  </p>
+                  <div className="flex items-center gap-3 pt-2 font-mono text-[12px] text-ink-mute">
+                    <span className="dotted flex-1" />
+                    or use a wallet you have
+                    <span className="dotted flex-1" />
+                  </div>
+                </div>
+              ) : null}
 
               {appButtons ? (
                 <div className="space-y-2">
@@ -126,7 +159,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                   <div>
                     <p className="font-mono text-[13px] text-ink">Another wallet app?</p>
                     <p className="mt-1 text-[14px] leading-relaxed text-ink-soft">
-                      Ruky opens inside the app&apos;s own browser. Tap Connect there and pick your wallet.
+                      Ruky opens inside the app&apos;s own browser. Tap Sign in there and pick your wallet.
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -193,7 +226,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                 onClick={pickTest}
                 className="w-full rounded-[8px] border border-ink px-4 py-3 text-left transition-colors hover:bg-ink hover:text-cream"
               >
-                <span className="block font-mono text-[15px]">Use a test wallet</span>
+                <span className="block font-mono text-[15px]">Just try it: use a test wallet</span>
                 <span className="mt-0.5 block font-mono text-[12px] opacity-70">
                   {w.testPublicKey ? `Yours: ${short(w.testPublicKey.toBase58())} · kept in this browser` : "Nothing to install. Kept in this browser."}
                 </span>
@@ -214,7 +247,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                 ) : null}
                 <div>
                   <p className="text-[24px] leading-tight">{w.kind === "wallet" ? w.walletName : "Test wallet"}</p>
-                  <p className="font-mono text-[12px] text-ink-soft">{w.kind === "wallet" ? "Connected" : "Kept in this browser"}</p>
+                  <p className="font-mono text-[12px] text-ink-soft">{w.kind === "wallet" ? "Signed in" : "Kept in this browser"}</p>
                 </div>
               </div>
 
@@ -249,7 +282,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                       ui.hide();
                     }}
                   >
-                    Disconnect
+                    Sign out
                   </button>
                 ) : (
                   <button
@@ -257,7 +290,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                     className="flex h-[52px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] hover:bg-ink hover:text-cream"
                     onClick={() => setWantConnect(true)}
                   >
-                    Connect your own wallet
+                    Sign in
                   </button>
                 )}
               </div>

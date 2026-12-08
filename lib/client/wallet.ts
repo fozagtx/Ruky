@@ -3,7 +3,8 @@
  * The wallet Ruky uses, in this order:
  *  1. a wallet connected in this browser (Phantom, Solflare, Backpack… via Wallet Standard),
  *  2. Phantom / Solflare connected from a plain mobile browser via deeplinks,
- *  3. the in-browser test wallet.
+ *  3. the visitor's email wallet from Privy (lib/client/privy.tsx), when configured,
+ *  4. the in-browser test wallet.
  * All get devnet test money the same way (topUp) and sign the same instructions.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import { PublicKey, Transaction, TransactionMessage, VersionedTransaction, type 
 import { getBalances, loadBurner, topUp, useBurnerWallet, type Balances } from "./burner";
 import { DEEPLINK_WALLETS, startSign, type Resume } from "./deeplink";
 import { useWalletUi } from "./wallet-ui";
+import { usePrivyBridge } from "./privy";
 
 export type WalletKind = "wallet" | "test";
 export type { Resume };
@@ -22,14 +24,17 @@ export function useRukyWallet() {
   const burner = useBurnerWallet();
   const ext = useWallet();
   const ui = useWalletUi();
+  const privy = usePrivyBridge();
   const { conn } = burner;
 
   const extPk = ext.connected ? ext.publicKey : null;
   const dl = extPk ? null : ui.deeplink;
   const dlKey = dl?.publicKey ?? null;
   const dlPk = useMemo(() => (dlKey ? new PublicKey(dlKey) : null), [dlKey]);
+  const privyKey = !extPk && !dl ? (privy?.address ?? null) : null;
+  const privyPk = useMemo(() => (privyKey ? new PublicKey(privyKey) : null), [privyKey]);
   /** The visitor's own wallet, however it is connected. */
-  const ownPk = extPk ?? dlPk;
+  const ownPk = extPk ?? dlPk ?? privyPk;
   const kind: WalletKind | null = ownPk ? "wallet" : burner.publicKey || ui.testChosen ? "test" : null;
   const publicKey = ownPk ?? burner.publicKey;
 
@@ -78,9 +83,27 @@ export function useRukyWallet() {
       // ensure() may have just created the test wallet: this render's burner.keypair can still be null.
       const kp = burner.keypair ?? loadBurner();
       if (kp && kp.publicKey.equals(owner) && !ownPk?.equals(owner)) return burner.send(kp, ixs);
-      if (!ownPk || !ownPk.equals(owner)) throw new Error("Connect the wallet that owns this cover.");
+      if (!ownPk || !ownPk.equals(owner)) throw new Error("Sign in with the account that owns this cover.");
 
       const latest = await conn.getLatestBlockhash("confirmed");
+      if (privyPk && privy) {
+        // Email wallet: Privy signs, Ruky's devnet RPC sends.
+        const { blockhash, lastValidBlockHeight } = latest;
+        const tx = new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message());
+        let sig: string;
+        try {
+          const signed = await privy.sign(tx.serialize());
+          onSigned?.();
+          sig = await conn.sendRawTransaction(signed, { preflightCommitment: "confirmed" });
+        } catch (e) {
+          if (rejected(e)) throw new Error("You cancelled it.");
+          throw e;
+        }
+        const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+        if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+        window.dispatchEvent(new Event("ruky:balances"));
+        return sig;
+      }
       if (dl) {
         if (!resume) throw new Error("This action can't be signed in the wallet app.");
         startSign(dl, owner, ixs, latest, resume);
@@ -119,7 +142,7 @@ export function useRukyWallet() {
       window.dispatchEvent(new Event("ruky:balances"));
       return sig;
     },
-    [conn, ext, ownPk, dl, burner],
+    [conn, ext, ownPk, dl, burner, privy, privyPk],
   );
 
   return {
@@ -129,7 +152,13 @@ export function useRukyWallet() {
     ready: kind !== null,
     publicKey,
     balances: ownPk ? ownBalances : burner.balances,
-    walletName: extPk ? (ext.wallet?.adapter.name ?? "Wallet") : dl ? DEEPLINK_WALLETS[dl.wallet].name : null,
+    walletName: extPk
+      ? (ext.wallet?.adapter.name ?? "Wallet")
+      : dl
+        ? DEEPLINK_WALLETS[dl.wallet].name
+        : privyPk
+          ? `Email wallet${privy?.email ? ` · ${privy.email}` : ""}`
+          : null,
     walletIcon: extPk ? (ext.wallet?.adapter.icon ?? null) : null,
     /** Signing leaves for the wallet app and comes back (plain mobile browser). */
     viaApp: !!dl,
@@ -140,8 +169,13 @@ export function useRukyWallet() {
     canSign,
     disconnect: async () => {
       if (dl) ui.forgetDeeplink();
+      else if (privyPk && privy) await privy.logout();
       else await ext.disconnect();
     },
+    /** Email sign-in is available (Privy configured). */
+    emailLogin: privy ? privy.login : null,
+    /** Signed in by email, but Privy is still creating the wallet. */
+    emailPending: !!privy?.authenticated && !privy.address,
     showWallet: ui.show,
   };
 }

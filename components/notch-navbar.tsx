@@ -72,7 +72,7 @@ function WalletPill({ compact = false }: { compact?: boolean }) {
         onClick={showWallet}
         className="whitespace-nowrap rounded-full border border-ink bg-ink px-3 py-1 font-mono text-[12px] text-cream hover:bg-[#2b2822]"
       >
-        {kind === "test" ? "Test wallet" : "Connect"}
+        {kind === "test" ? "Test wallet" : "Sign in"}
       </button>
     );
   return (

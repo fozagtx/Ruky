@@ -32,7 +32,7 @@ export function StopCover({
       <div className="font-mono text-[13px] text-ink-soft">
         <p>Only the owner&apos;s wallet can stop this cover.</p>
         <button type="button" className="link mt-2 text-ink" onClick={wallet.showWallet}>
-          {wallet.kind === "wallet" ? "Switch wallet" : "Connect the owner's wallet"}
+          {wallet.kind === "wallet" ? "Switch account" : "Sign in as the owner"}
         </button>
       </div>
     );

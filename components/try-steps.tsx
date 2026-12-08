@@ -112,7 +112,7 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
 
   return (
     <div className="space-y-5">
-      <Step n={1} title="Get a devnet wallet" done={funded}>
+      <Step n={1} title="Sign in" done={funded}>
         {addr ? (
           <div className="space-y-3 font-mono text-[14px] leading-relaxed">
             <p>
@@ -135,15 +135,25 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn-ink px-5 py-2.5 text-[15px]" disabled={fundBusy} onClick={() => fund(true)}>
-              {fundBusy ? "Creating and funding…" : "Create a test wallet"}
-            </button>
+            {wallet.emailLogin ? (
+              <button type="button" className="btn-ink px-5 py-2.5 text-[15px]" disabled={wallet.emailPending} onClick={() => wallet.emailLogin?.()}>
+                {wallet.emailPending ? "Making your wallet…" : "Sign in with email"}
+              </button>
+            ) : null}
             <button
               type="button"
-              className="rounded-[6px] border border-ink bg-cream px-5 py-2.5 font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
-              onClick={() => wallet.showWallet()}
+              className={
+                wallet.emailLogin
+                  ? "rounded-[6px] border border-ink bg-cream px-5 py-2.5 font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
+                  : "btn-ink px-5 py-2.5 text-[15px]"
+              }
+              disabled={fundBusy}
+              onClick={() => fund(true)}
             >
-              Connect a wallet
+              {fundBusy ? "Creating and funding…" : "Create a test wallet"}
+            </button>
+            <button type="button" className="link self-center font-mono text-[14px]" onClick={() => wallet.showWallet()}>
+              Use a wallet you have
             </button>
           </div>
         )}

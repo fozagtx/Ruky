@@ -10,12 +10,17 @@ export const PYTH_SOL_USD_FEED = new PublicKey("7UVimffxr9ow1uXYxsr4LHAcV58mLzhm
 export const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
 
 /** Measured on a local validator with the devnet pm-AMM cloned: swap ~571k, claim ~20k. */
+/**
+ * Compute limits per transaction. pm-AMM's math costs more near the price edges:
+ * a 250 mUSDC seed at 99% YES used 879,568 CU in simulation (800k failed), so
+ * deposits, buys and rolls get the full 1.4M a transaction may use.
+ */
 export const CU_LIMIT = {
-  buy: 800_000,
-  claimAndRoll: 900_000,
+  buy: 1_400_000,
+  claimAndRoll: 1_400_000,
   settle: 200_000,
   marketInit: 300_000,
-  deposit: 800_000,
+  deposit: 1_400_000,
 } as const;
 
 export const PERIODS = { "1h": 3_600, "4h": 14_400, "24h": 86_400 } as const;
