@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
-import { getBalances, topUp, useBurnerWallet, type Balances } from "./burner";
+import { getBalances, loadBurner, topUp, useBurnerWallet, type Balances } from "./burner";
 import { DEEPLINK_WALLETS, startSign, type Resume } from "./deeplink";
 import { useWalletUi } from "./wallet-ui";
 
@@ -75,7 +75,9 @@ export function useRukyWallet() {
    */
   const send = useCallback(
     async (ixs: TransactionInstruction[], owner: PublicKey, onSigned?: () => void, resume?: Resume): Promise<string> => {
-      if (burner.keypair && burner.keypair.publicKey.equals(owner) && !ownPk?.equals(owner)) return burner.send(burner.keypair, ixs);
+      // ensure() may have just created the test wallet: this render's burner.keypair can still be null.
+      const kp = burner.keypair ?? loadBurner();
+      if (kp && kp.publicKey.equals(owner) && !ownPk?.equals(owner)) return burner.send(kp, ixs);
       if (!ownPk || !ownPk.equals(owner)) throw new Error("Connect the wallet that owns this cover.");
 
       const latest = await conn.getLatestBlockhash("confirmed");

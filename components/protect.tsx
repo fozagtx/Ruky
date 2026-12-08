@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RukyClient } from "@/lib/solana/ruky-client";
-import { MINT, NoTestMoney } from "@/lib/client/burner";
+import { NoTestMoney } from "@/lib/client/burner";
+import { openCover } from "@/lib/client/open-cover";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { useWalletUi } from "@/lib/client/wallet-ui";
-import { getQuote, recordCover, type PositionInput, type QuoteResult } from "@/app/actions";
+import { getQuote, type PositionInput, type QuoteResult } from "@/app/actions";
+import { nextPeriodEnd } from "@/lib/keeper/schedule";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
 import { DemoRun } from "./demo-run";
+import { QuoteLines } from "./quote-lines";
 import { Pyth, Slip, Sol, usd } from "./ui";
 
 type Side = "long" | "short";
@@ -21,7 +23,8 @@ interface Settings {
   venue: string;
 }
 
-const DEMO_PERIOD = config.demoPeriodSecs;
+/** A shorter devnet period to try, offered only when the demo book runs one under an hour. */
+const DEMO_PERIOD = config.demoPeriodSecs && config.demoPeriodSecs < 3_600 ? config.demoPeriodSecs : null;
 const PERIOD_OPTS: { secs: number; label: string }[] = [
   ...(DEMO_PERIOD ? [{ secs: DEMO_PERIOD, label: `${Math.round(DEMO_PERIOD / 60)}m` }] : []),
   { secs: 3_600, label: "1h" },
@@ -44,9 +47,9 @@ function cadence(periodSecs: number, periods: number) {
 
 const periodLabel = (s: number) => PERIOD_OPTS.find((o) => o.secs === s)?.label ?? `${s}s`;
 
+/** End of the first hedge: the next batch on the grid (lib/keeper/schedule.ts), in GMT. */
 function nextBoundary(periodSecs: number) {
-  const end = Math.floor((Date.now() / 1000 + periodSecs) / 60) * 60;
-  return new Date(end * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${new Date(nextPeriodEnd(Math.floor(Date.now() / 1000), periodSecs) * 1000).toISOString().slice(11, 16)} GMT`;
 }
 
 export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | null; spot: number | null; spotTime: number | null }) {
@@ -128,7 +131,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     return true;
   }, [quote, input, s.side, s.periods, s.periodSecs]);
 
-  // The navbar's "Demo" button links here with ?demo=1: open once per visit of that link.
+  // The practice-run links (/try, /me) open here with ?demo=1: open once per visit of that link.
   const demoLinkHandled = useRef(false);
   useEffect(() => {
     if (!askedForDemo) {
@@ -167,31 +170,9 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
       wallet.showWallet();
       return;
     }
-    const own = wallet.kind === "wallet";
     try {
-      const budget = Math.ceil(quote.budget * 1e6) / 1e6;
-      setBusy(own ? "Checking your wallet…" : wallet.publicKey ? "Checking your test wallet…" : "Creating your test wallet…");
-      const owner = await wallet.ensure(budget);
-      setBusy(wallet.viaApp ? `Opening ${wallet.walletName}…` : own ? "Approve in your wallet…" : "Signing once…");
-      const ruky = new RukyClient(wallet.conn, MINT);
-      const coverId = BigInt(Date.now());
-      const ixs = await ruky.ixOpenCover(owner, {
-        coverId,
-        side: s.side,
-        size: BigInt(Math.round(input.size * 1e6)),
-        entryPrice: BigInt(Math.round(quote.entry * 1e6)),
-        coverBps: Math.round(s.coverPct * 10_000),
-        periodSecs: s.periodSecs,
-        periodsTotal: s.periods,
-        perPeriodCap: BigInt(Math.ceil(Math.min(quote.perPeriodCap, budget) * 1e6)),
-        budget: BigInt(Math.round(budget * 1e6)),
-      });
-      const venue = s.venue || undefined;
-      const sig = await wallet.send(ixs, owner, () => setBusy("Confirming on devnet…"), { kind: "open", venue });
-      setBusy("Recording your cover…");
-      const res = await recordCover(sig, venue);
-      if (!res.ok) throw new Error(res.error);
-      router.push(`/c/${res.pubkey}?opened=1`);
+      const { pubkey } = await openCover(wallet, quote, { ...input, side: s.side }, { venue: s.venue || undefined, onBusy: setBusy });
+      router.push(`/c/${pubkey}?opened=1`);
     } catch (e) {
       setErr(e instanceof NoTestMoney ? { text: e.message, detail: e.detail, noMoney: true } : { text: (e as Error).message, noMoney: false });
       setBusy(null);
@@ -252,7 +233,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         </p>
       </Slip>
 
-      <div ref={ctaRef} className="min-w-0 [grid-area:cta] lg:pt-24">
+      <div ref={ctaRef} className="min-w-0 [grid-area:cta] lg:pt-4">
         {renderCta()}
       </div>
 
@@ -325,6 +306,9 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   function renderCta() {
     return (
       <div>
+        <div className="mb-5">
+          <QuoteLines quote={quote} side={s.side} periodSecs={s.periodSecs} periods={s.periods} now={now} />
+        </div>
         <button
           type="button"
           className="btn-ink h-[64px] w-full text-[17px] sm:h-[72px] sm:text-[19px]"

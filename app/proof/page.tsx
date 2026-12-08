@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { config } from "@/lib/config";
 import { failures, fundedFacts, headlinePayout, isInternal, lastTxs, proofTotals, type ProofSide } from "@/lib/proof/queries";
-import { resolvedFrom } from "@/lib/resolved-from";
-import { Acct, Badge, Empty, PageHead, Tx, short, usdc } from "@/components/ui";
+import { Acct, Empty, PageHead, Tx, short, usdc } from "@/components/ui";
+import { ProofHeadline } from "@/components/proof-headline";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proof · Ruky" };
@@ -39,24 +39,7 @@ export default async function ProofPage() {
         sub={`Every number here comes from Solana devnet transactions on Ruky's markets and program since ${since} GMT, read by Ruky's indexer. Ruky's own wallets are counted apart from everyone else's.`}
       />
 
-      {head ? (
-        <section className="rounded-[10px] border border-ink bg-cream px-5 py-5 sm:px-6">
-          <p className="flex items-center gap-2">
-            <span className="label">Newest paid hedge</span>
-            {head.demo ? <Badge>DEMO BOOK</Badge> : null}
-          </p>
-          <p className="mt-3 text-[20px] leading-snug sm:text-[24px]">
-            Hedge on <code className="font-mono text-[0.9em]">{head.market.name}</code> paid {usdc(head.payout)} mUSDC on a premium of {usdc(head.premium)} mUSDC,
-            settled from {resolvedFrom(head.market)?.split(" at ")[0] ?? "Pyth"}
-            {head.settledAfterSecs != null ? ` ${head.settledAfterSecs} s after expiry` : ""}, with no one signing.
-          </p>
-          <p className="mt-3 space-x-4 font-mono text-[13px]">
-            <Tx sig={head.buySig} label="buy" />
-            <Tx sig={head.market.resolveSig} label="resolve" />
-            <Tx sig={head.claimSig} label="claim" />
-          </p>
-        </section>
-      ) : null}
+      {head ? <ProofHeadline head={head} /> : null}
 
       <section>
         <div className="overflow-x-auto rounded-[8px] border border-ink-line bg-cream">

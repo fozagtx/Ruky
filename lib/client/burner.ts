@@ -38,7 +38,8 @@ export interface Balances {
   usdc: number;
 }
 
-function loadBurner(): Keypair | null {
+/** The test wallet saved in this browser, if any. */
+export function loadBurner(): Keypair | null {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (!saved) return null;
   try {

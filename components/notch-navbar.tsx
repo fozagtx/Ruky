@@ -26,7 +26,7 @@ const LEFT: Item[] = [
   { label: "My covers", href: "/me", icon: Wallet },
   { label: "Live", href: "/live", icon: Activity },
   { label: "Back a batch", href: "/underwrite", icon: Layers },
-  { label: "Demo", href: "/?demo=1", icon: PlayCircle },
+  { label: "Demo", href: "/try", icon: PlayCircle },
 ];
 const RIGHT: Item[] = [
   { label: "Markets", href: "/markets", icon: CandlestickChart },

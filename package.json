@@ -8,7 +8,9 @@
     "start": "next start",
     "test": "vitest run",
     "db:push": "drizzle-kit push",
-    "spike": "tsx scripts/spike-cu.cts"
+    "spike": "tsx scripts/spike-cu.cts",
+    "demo:arm": "tsx scripts/demo-arm.ts",
+    "unpause": "tsx scripts/unpause.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
