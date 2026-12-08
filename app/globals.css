@@ -75,6 +75,41 @@ body {
   }
 }
 
+/*
+ * Landing page: the pyramids picture (public/landing-bg.webp) is the background behind the top
+ * of the page, and the drafting grid is off. The first grid row is as tall as the picture, so the
+ * pyramids sit under the headline and the chart starts below them. To change the picture, replace
+ * the file. It is drawn at its own 2000 x 1131 shape, so use the same shape.
+ */
+body:has([data-landing]) {
+  background-image: none;
+}
+.landing-bg {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: -10;
+  height: 800px;
+  background: url("/landing-bg.webp") 12% bottom / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  pointer-events: none;
+}
+[data-landing] .protect-grid {
+  /* 800px picture, minus the 112px of top padding and a little air */
+  grid-template-rows: minmax(668px, auto) auto auto auto auto;
+}
+@media (min-width: 1024px) {
+  .landing-bg {
+    height: 56.55vw; /* 1131 / 2000 of the width */
+    background-position: left bottom;
+  }
+  [data-landing] .protect-grid {
+    /* picture height, minus the 128px of top padding and a little air */
+    grid-template-rows: minmax(calc(56.55vw - 152px), auto) auto auto;
+  }
+}
+
 /* Open-cover screen: one DOM order, two layouts (spec: 390 is one column). */
 .protect-grid {
   grid-template-areas: "head" "input" "chart" "outcome" "cta";

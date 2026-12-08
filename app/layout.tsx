@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const paused = await isPaused().catch(() => false);
   return (
     <html lang="en">
-      <body className="min-h-screen">
+      <body className="relative isolate min-h-screen">
         <SmoothScroll />
         <RukyPrivyProvider>
           <RukyWalletProvider>

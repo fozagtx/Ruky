@@ -11,13 +11,17 @@ export default async function Home() {
     ? await getQuote({ side: "long", size: 1000, periodSecs: 14_400, periods: 6, coverPct: 1 }).catch(() => null)
     : null;
   return (
-    <div className="space-y-28 lg:space-y-36">
+    <>
+      {/* The pyramids picture behind the top of the page (app/globals.css, .landing-bg). */}
+      <div aria-hidden className="landing-bg" />
+      <div data-landing className="space-y-28 lg:space-y-36">
       <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
       <HowItWorks />
       <BuiltOn />
       <Bento />
       <Faq />
       <CtaBand />
-    </div>
+      </div>
+    </>
   );
 }
