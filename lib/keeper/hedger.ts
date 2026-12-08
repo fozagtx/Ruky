@@ -83,8 +83,9 @@ export async function runHedger(): Promise<void> {
   const discovered = await db.query.covers.findMany({ where: eq(schema.covers.openSig, "discovered") });
   for (const r of discovered) {
     if (openSigTried.has(r.pubkey)) continue;
+    const sig = await findOpenSig(new PublicKey(r.pubkey)).catch(() => undefined);
+    if (sig === undefined) continue; // RPC error: try again next tick
     openSigTried.add(r.pubkey);
-    const sig = await findOpenSig(new PublicKey(r.pubkey)).catch(() => null);
     if (sig) {
       await db
         .update(schema.covers)

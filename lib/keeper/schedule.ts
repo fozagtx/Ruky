@@ -45,9 +45,12 @@ export type RollDecision =
  */
 export function rollNextEnd(endTs: number, periodSecs: number, now: number): number {
   const natural = endTs + periodSecs;
-  if (natural - now >= MIN_MARKET_SECS + ROLL_DELAY_SECS && natural <= now + periodSecs) return natural;
+  if (onGrid(natural, periodSecs) && natural - now >= MIN_MARKET_SECS + ROLL_DELAY_SECS && natural <= now + periodSecs) return natural;
   return nextPeriodEnd(now, periodSecs);
 }
+
+/** True when `ts` is a batch boundary for this period. Test periods (300 s, 600 s) are not multiples of the grid. */
+export const onGrid = (ts: number, periodSecs: number) => ts % gridSecs(periodSecs) === 0;
 
 /**
  * What the roller does for one cover this tick, in this order:
@@ -63,6 +66,7 @@ export function rollDecision(row: RollMarket, cover: RollCover, now: number): Ro
   if (
     row.status === "live" &&
     cover.hasMore &&
+    onGrid(row.endTs + cover.periodSecs, cover.periodSecs) &&
     now < row.endTs &&
     now >= row.endTs - PRECREATE_LEAD_SECS &&
     row.endTs + cover.periodSecs - now >= MIN_MARKET_SECS + ROLL_DELAY_SECS

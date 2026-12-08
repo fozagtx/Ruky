@@ -161,7 +161,7 @@ export async function Bento() {
                 Last settled: <Acct addr={lastResolved.pubkey} label={lastResolved.name} /> at {usd(lastResolved.resolvePrice, 4)}, {lastResolved.winningSide?.toUpperCase()} won · <Tx sig={lastResolved.resolveSig} label="tx" />
               </>
             ) : (
-              <>Ruky resolves only on a fresh, tight Pyth sample that agrees with Coinbase within 1%.</>
+              <>Ruky resolves on a fresh, tight Pyth sample that agrees with Coinbase within 1%. Only when no Pyth sample passes does it use Coinbase, and it says so.</>
             )}
           </p>
         </Tile>

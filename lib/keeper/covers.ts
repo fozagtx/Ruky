@@ -1,6 +1,6 @@
 import "server-only";
 import { PublicKey } from "@solana/web3.js";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { isLong, type CoverAccount } from "@/lib/solana/ruky-client";
 import { stdDev, strike as strikeFor } from "@/lib/hedge/math";
@@ -85,7 +85,7 @@ export async function markClosed(pubkey: string) {
   await db
     .update(schema.hedges)
     .set({ status: "returned" })
-    .where(and(eq(schema.hedges.cover, pubkey), eq(schema.hedges.status, "open")));
+    .where(and(eq(schema.hedges.cover, pubkey), inArray(schema.hedges.status, ["open", "unresolved"])));
 }
 
 /** All covers on chain for this program (small set on devnet). */

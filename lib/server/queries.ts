@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, countDistinct, desc, eq, gte, inArray, lte, sql as dsql, sum } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gte, inArray, lte, or, sql as dsql, sum } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { RESOLVE_RULES } from "@/lib/keeper/rules";
 
@@ -15,7 +15,13 @@ export async function lockedSeedRaw(): Promise<bigint> {
   const [row] = await db
     .select({ total: sum(schema.markets.seedAmount) })
     .from(schema.markets)
-    .where(inArray(schema.markets.status, ["pending", "live", "resolved", "unresolvable"]));
+    .where(
+      or(
+        inArray(schema.markets.status, ["live", "resolved", "unresolvable"]),
+        // A creation that failed leaves a pending row; it is retried only while recent.
+        and(eq(schema.markets.status, "pending"), gte(schema.markets.createdAt, new Date(Date.now() - 600_000))),
+      ),
+    );
   return BigInt(row?.total ?? 0);
 }
 
@@ -189,7 +195,11 @@ export async function verification() {
     db.query.hedges.findMany({ orderBy: desc(schema.hedges.createdAt), limit: 50 }),
     db.query.demoHedges.findMany({ orderBy: desc(schema.demoHedges.createdAt), limit: 50 }),
     db.query.markets.findMany({ where: inArray(schema.markets.status, [...settled]), orderBy: desc(schema.markets.endTs), limit: 50 }),
-    db.query.events.findMany({ where: inArray(schema.events.level, ["warn", "error"]), orderBy: desc(schema.events.ts), limit: 40 }),
+    db.query.events.findMany({
+      where: inArray(schema.events.level, ["warn", "error"]),
+      orderBy: desc(dsql`coalesce(${schema.events.lastTs}, ${schema.events.ts})`),
+      limit: 40,
+    }),
     db.select({ status: schema.markets.status, n: count() }).from(schema.markets).groupBy(schema.markets.status),
     db
       .select({ n: count(), tokens: sum(schema.hedges.tokens), premium: sum(schema.hedges.premium), paid: sum(schema.hedges.payout) })
@@ -197,9 +207,14 @@ export async function verification() {
     db.select({ n: count(), paid: sum(schema.demoHedges.payout) }).from(schema.demoHedges),
     db.select({ n: count() }).from(schema.txIntents).where(inArray(schema.txIntents.status, ["failed", "expired"])),
     db
-      .select({ n: count() })
+      .select({ n: dsql<number>`coalesce(sum(${schema.events.repeatCount}), 0)::int` })
       .from(schema.events)
-      .where(and(inArray(schema.events.level, ["warn", "error"]), gte(schema.events.ts, dsql`now() - interval '24 hours'`))),
+      .where(
+        and(
+          inArray(schema.events.level, ["warn", "error"]),
+          dsql`coalesce(${schema.events.lastTs}, ${schema.events.ts}) >= now() - interval '24 hours'`,
+        ),
+      ),
   ]);
 
   // Every market a listed hedge points at, plus the resolved ones.
@@ -216,7 +231,9 @@ export async function verification() {
   const oracle = await Promise.all(
     resolvedMarkets.map(async (m) => {
       if (m.status === "unresolvable") return checkResolution(m, null, null);
-      const p = m.resolveSampleId != null ? pyth.get(m.resolveSampleId) ?? null : null;
+      // Only Pyth-resolved markets point at a Pyth sample; Coinbase ones are shown by source.
+      const isPyth = m.resolveSource == null || m.resolveSource === "pyth";
+      const p = isPyth && m.resolveSampleId != null ? pyth.get(m.resolveSampleId) ?? null : null;
       return checkResolution(m, p, (await coinbaseFor(m.endTs)) ?? null);
     }),
   );
@@ -228,7 +245,7 @@ export async function verification() {
   const score = (o: OracleCheck) => (claimed.has(o.market.pubkey) ? 2 : 0) + (o.market.reclaimSig ? 1 : 0);
   const example =
     oracle
-      .filter((o) => o.pyth && hedged.has(o.market.pubkey))
+      .filter((o) => o.market.resolvePrice != null && o.market.status !== "unresolvable" && hedged.has(o.market.pubkey))
       .reduce<OracleCheck | null>((best, o) => (best === null || score(o) > score(best) ? o : best), null);
 
   const counts = Object.fromEntries(marketCounts.map((r) => [r.status, r.n])) as Partial<Record<Market["status"], number>>;

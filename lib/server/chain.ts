@@ -2,6 +2,7 @@ import "server-only";
 import { config } from "@/lib/config";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { RukyClient } from "@/lib/solana/ruky-client";
+import { serverRpcUrl } from "@/lib/keeper/env";
 import { PM_AMM_PROGRAM_ID, RUKY_PROGRAM_ID } from "@/lib/solana/constants";
 
 const g = globalThis as unknown as { __rukyRead?: RukyClient };
@@ -9,7 +10,7 @@ const g = globalThis as unknown as { __rukyRead?: RukyClient };
 /** Read-only chain client for pages and API routes (no keys). */
 export function readClient(): RukyClient {
   if (!g.__rukyRead) {
-    const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confirmed");
+    const conn = new Connection(serverRpcUrl(), "confirmed");
     g.__rukyRead = new RukyClient(conn, new PublicKey(config.collateralMint));
   }
   return g.__rukyRead;

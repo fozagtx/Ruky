@@ -166,6 +166,8 @@ export async function runRoller(): Promise<void> {
     } catch (e) {
       const msg = (e as Error).message;
       recordStepError("roll", `${key.slice(0, 4)}: ${msg}`);
+      // Same message again within 10 min only bumps the repeat count (events.ts).
+      await logEvent("error", "roll", msg, { ref: key });
       const n = (failures.get(key)?.n ?? 0) + 1;
       if (n >= MAX_COVER_FAILURES) {
         failures.set(key, { n, until: now + COVER_BACKOFF_SECS });

@@ -102,7 +102,7 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
             <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
               {lead}
               <Td colSpan={4} className="!whitespace-normal">
-                No Pyth sample in the minute before expiry. Resolved from {resolvedFrom(m)}: {m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}
+                No Pyth sample passed the rules in the minute before expiry. Resolved from {resolvedFrom(m)}: {m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}
                 {m.resolveTs ? ` at ${hms(m.resolveTs)}` : ""}.
               </Td>
               <Td>
@@ -211,7 +211,7 @@ function HedgesTab({ d, now }: { d: Data; now: number }) {
             <Td>{usdc(h.premium)}</Td>
             <Td className={st.tone}>{st.label}</Td>
             <Td className={h.payout && h.payout > 0n ? "text-payout" : ""}>{h.payout != null ? `${h.payout > 0n ? "+" : ""}${usdc(h.payout)}` : "-"}</Td>
-            <Td className="space-x-3"><Tx sig={h.txSig} label="buy" />{h.payout != null && m?.reclaimSig ? <Tx sig={m.reclaimSig} label="claim" /> : null}</Td>
+            <Td className="space-x-3"><Tx sig={h.txSig} label="buy" />{h.claimSig ? <Tx sig={h.claimSig} label="claim" /> : null}</Td>
           </>
         ),
       };
@@ -257,7 +257,10 @@ function AlertsTab({ alerts, failedTxs }: { alerts: Data["alerts"]; failedTxs: n
             const area = AREAS[a.type] ?? { label: a.type, next: "Retried on the next tick." };
             return (
               <tr key={a.id} className="border-b border-ink-line/60 last:border-0">
-                <Td>{a.ts.toISOString().slice(0, 19).replace("T", " ")}</Td>
+                <Td>
+                  {(a.lastTs ?? a.ts).toISOString().slice(0, 19).replace("T", " ")}
+                  {a.repeatCount > 1 ? <span className="text-ink-mute"> ×{a.repeatCount}</span> : null}
+                </Td>
                 <Td className={a.level === "error" ? "text-error" : ""}>{area.label}</Td>
                 <Td className="max-w-[360px] !whitespace-normal">{a.message}</Td>
                 <Td className="max-w-[380px] !whitespace-normal text-ink-soft">{area.next}</Td>
@@ -308,6 +311,8 @@ function Lifecycle({ example }: { example: Data["example"] }) {
       n: "05", t: "Resolved", who: "builder key → pm-AMM",
       d: p && m ? (
         <>Pyth said {usd(p.price, 4)} at {hms(p.publishTime)}, {usd(m.strike)} strike, so {m.winningSide?.toUpperCase()} won. pm-AMM <code>resolve_market</code> records it.</>
+      ) : m && m.resolvePrice != null ? (
+        <>No Pyth sample passed the rules, so the price came from {resolvedFrom(m)}: {usd(m.resolvePrice, 4)}, {usd(m.strike)} strike, so {m.winningSide?.toUpperCase()} won. pm-AMM <code>resolve_market</code> records it.</>
       ) : (
         <>The keeper takes the Pyth sample, checks it, and calls pm-AMM <code>resolve_market</code>.</>
       ),
@@ -470,7 +475,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
         <PageHead
           eyebrow="Verify"
           title="Check every step Ruky takes with your budget."
-          sub="Every market, hedge, price and payout below links to its Solana devnet transaction. The Ruky program guards your budget. Market outcomes are set by Ruky's key from Pyth, so each one is re-checked here with the keeper's own rules."
+          sub="Each market, hedge, price and payout below links to its Solana devnet transaction. The tables show the latest 50; Markets lists every one. The Ruky program guards your budget. Market outcomes are set by Ruky's key from Pyth, or from Coinbase when no Pyth sample passes, so each one is re-checked here with the keeper's own rules."
         />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Markets resolved" value={`${tt.marketsResolved} / ${tt.marketsCreated}`} />
@@ -507,7 +512,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
             </nav>
             <p className="px-3 pb-3 font-mono text-[12px] text-ink-mute">
               {tab === "oracle"
-                ? `rules: ≤${RESOLVE_RULES.maxStaleSecs}s before expiry · conf ≤${pct(RESOLVE_RULES.maxConfRatio, 0)} · Coinbase within ${pct(RESOLVE_RULES.maxCoinbaseDiff, 0)}`
+                ? `latest 50 settled markets · rules: ≤${RESOLVE_RULES.maxStaleSecs}s before expiry · conf ≤${pct(RESOLVE_RULES.maxConfRatio, 0)} · Coinbase within ${pct(RESOLVE_RULES.maxCoinbaseDiff, 0)}`
                 : tab === "hedges"
                   ? "latest 50, users and demo book"
                   : "latest 40 warnings and errors"}

@@ -19,12 +19,13 @@ const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confi
 async function oldestSig(addr: PublicKey): Promise<string | null> {
   let before: string | undefined;
   let oldest: string | null = null;
-  for (let page = 0; page < 10; page++) {
+  for (;;) {
     const sigs = await conn.getSignaturesForAddress(addr, { before, limit: 1000 });
     if (sigs.length === 0) break;
-    oldest = sigs[sigs.length - 1]!.signature;
+    // Newest first: the last successful one on the page is the oldest so far.
+    for (const s of sigs) if (!s.err) oldest = s.signature;
     if (sigs.length < 1000) break;
-    before = oldest;
+    before = sigs[sigs.length - 1]!.signature;
   }
   return oldest;
 }
@@ -32,13 +33,17 @@ async function oldestSig(addr: PublicKey): Promise<string | null> {
 async function main() {
   const covers = await sql<{ pubkey: string }[]>`select pubkey from covers where open_sig = 'discovered'`;
   for (const c of covers) {
-    const sig = await oldestSig(new PublicKey(c.pubkey));
-    if (!sig) {
-      console.log(`${c.pubkey}: no signatures found`);
-      continue;
+    try {
+      const sig = await oldestSig(new PublicKey(c.pubkey));
+      if (!sig) {
+        console.log(`${c.pubkey}: no signatures found`);
+        continue;
+      }
+      await sql`update covers set open_sig = ${sig} where pubkey = ${c.pubkey} and open_sig = 'discovered'`;
+      console.log(`${c.pubkey}: opened in ${sig}`);
+    } catch (err) {
+      console.log(`${c.pubkey}: lookup failed, left as discovered: ${(err as Error).message}`);
     }
-    await sql`update covers set open_sig = ${sig} where pubkey = ${c.pubkey} and open_sig = 'discovered'`;
-    console.log(`${c.pubkey}: opened in ${sig}`);
   }
   const res = await sql`
     update demo_hedges d set claim_sig = m.reclaim_sig from markets m

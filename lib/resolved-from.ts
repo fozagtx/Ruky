@@ -4,9 +4,9 @@ export function resolvedFrom(m: { resolveSource?: string | null; resolveTs?: num
   const at = m.resolveTs ? ` at ${new Date(m.resolveTs * 1000).toISOString().slice(11, 19)} GMT` : "";
   switch (m.resolveSource) {
     case "coinbase_logged":
-      return "Coinbase sample (Pyth missing)";
+      return `Coinbase sample (Pyth missing)${at}`;
     case "coinbase_candle":
-      return "Coinbase 1m candle (Pyth missing)";
+      return `Coinbase 1m candle (Pyth missing)${at}`;
     default:
       return `Pyth${at}`;
   }

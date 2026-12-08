@@ -67,6 +67,12 @@ export async function resolutionSample(endTs: number) {
   ]);
   const first = chooseResolution({ pyth: pyth ?? null, coinbaseCheck: coinbaseCheck ?? null, coinbaseLogged: coinbaseLogged ?? null, candle: null });
   if (first.resolution) return first;
-  const candle = await readCoinbaseCandle(endTs).catch(() => null);
-  return chooseResolution({ pyth: pyth ?? null, coinbaseCheck: coinbaseCheck ?? null, coinbaseLogged: null, candle });
+  let candleErr: string | null = null;
+  const candle = await readCoinbaseCandle(endTs).catch((e: unknown) => {
+    candleErr = e instanceof Error ? e.message : String(e);
+    return null;
+  });
+  const out = chooseResolution({ pyth: pyth ?? null, coinbaseCheck: coinbaseCheck ?? null, coinbaseLogged: null, candle });
+  if (!out.resolution && candleErr) return { ...out, reason: `${out.reason} (Coinbase candle request failed: ${candleErr})` };
+  return out;
 }

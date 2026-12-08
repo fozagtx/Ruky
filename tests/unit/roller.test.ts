@@ -47,3 +47,24 @@ describe("rollDecision", () => {
     expect(rollNextEnd(end, hour, end + 35)).toBe(end + hour);
   });
 });
+
+describe("test periods stay on the batch grid", () => {
+  const ten = { periodSecs: 600, hasMore: true };
+
+  it("does not pre-create end + 600, which is not a batch boundary", () => {
+    expect(rollDecision({ status: "live", endTs: end }, ten, end - 60).action).toBe("wait");
+  });
+
+  it("rolls a 600 s cover into a 15-minute batch", () => {
+    for (const late of [5, 35, 200, 500]) {
+      const d = rollDecision({ status: "resolved", endTs: end }, ten, end + late);
+      expect(d.action).toBe("settle");
+      if (d.action === "settle") expect(d.nextEnd % gridSecs(600)).toBe(0);
+    }
+  });
+
+  it("keeps the 15-minute and hourly covers' natural next end", () => {
+    expect(rollNextEnd(end, 900, end + 30)).toBe(end + 900);
+    expect(rollNextEnd(end, 14_400, end + 30)).toBe(end + 14_400);
+  });
+});

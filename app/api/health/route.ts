@@ -4,6 +4,7 @@ import { json } from "@/lib/server/json";
 import { healthFacts, latestPrice } from "@/lib/server/queries";
 import { readClient } from "@/lib/server/chain";
 import { keeper, isHalted, keeperStepErrors } from "@/lib/keeper";
+import { demoPeriodSecs } from "@/lib/keeper/demo-book";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,9 @@ export async function GET() {
     problems.push(`a market has waited for a price for ${Math.round((nowSecs - facts.oldestWaitingEndTs) / 60)} min`);
   }
   const demoAge = minsAgo(facts?.demoBookLastOpenAt);
-  if (facts && (demoAge === null || demoAge > 45)) {
+  // A pair opens once per demo period; allow three periods before calling it stuck.
+  const demoLimitMins = Math.round((3 * demoPeriodSecs()) / 60);
+  if (facts && (demoAge === null || demoAge > demoLimitMins)) {
     problems.push(demoAge === null ? "demo book has not opened a pair yet" : `demo book last opened ${demoAge} min ago`);
   }
   const ok = problems.length === 0;

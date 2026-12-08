@@ -189,8 +189,6 @@ Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors conn
 | `BUILDER_SECRET` | Base58 secret key. Must match `config.market_authority` |
 | `ADMIN_HALT_TOKEN` | Bearer token for `POST /api/admin/halt` |
 | `KEEPER_ENABLED` | `true` to run the keeper in this process |
-| `DEMO_PERIOD_SECS`, `NEXT_PUBLIC_DEMO_PERIOD_SECS` | Short test periods (600) for demos |
-| `SEED_USDC`, `DAILY_SEED_CAP_USDC`, `MAX_MARKETS_PER_HOUR` | Spending guards for market creation |
 
 ---
 
@@ -212,6 +210,8 @@ pnpm tsx scripts/e2e-devnet.ts --period 600 --periods 2   # real devnet cover, c
 ```
 
 The end-to-end script opens a real cover and watches the keeper buy, resolve, pay and roll. It then closes the cover and checks that the owner got back exactly `budget - premiums + payouts`. It takes about 25 minutes with 10-minute periods.
+
+Spending guards and the demo period are set in `lib/config.ts`, not in the environment: `seedUsdc` (50 mUSDC per market), `maxLockedSeedUsdc` (800 mUSDC locked as seed at once), `maxMarketsPerHour`, and `demoPeriodSecs` (900, the demo book's 15-minute period).
 
 ---
 

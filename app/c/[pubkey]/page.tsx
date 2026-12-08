@@ -30,7 +30,8 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
     needs_attention: "Needs attention",
   }[c.status];
   const now = Math.floor(Date.now() / 1000);
-  const waiting = c.status === "stalled" || c.status === "needs_attention";
+  const waiting = c.status === "stalled";
+  const attention = c.status === "needs_attention";
 
   return (
     <div>
@@ -158,7 +159,9 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
               notice={
                 waiting
                   ? "This period's market has no valid price yet. Ruky keeps trying. You can stop the cover at any time and get your unspent budget and hedge tokens back."
-                  : undefined
+                  : attention
+                    ? `The keeper hit repeated errors on this cover${c.lastError ? ` (${c.lastError})` : ""}. It retries every 10 minutes. You can stop the cover at any time and get your unspent budget and hedge tokens back.`
+                    : undefined
               }
             />
           </Slip>
