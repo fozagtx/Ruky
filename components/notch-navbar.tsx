@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Layers, Menu, Shield, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
+import { Layers, Menu, Shield, Sparkles, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { Badge, short } from "./ui";
 
@@ -26,6 +26,7 @@ interface Item {
 
 /** Four places: buy cover, see your covers, earn by backing covers, check it all on-chain. */
 const ITEMS: Item[] = [
+  { label: "Start", href: "/app", icon: Sparkles },
   { label: "Protect", href: "/", icon: Shield, also: ["/try"] },
   { label: "My covers", href: "/me", icon: Wallet, also: ["/c/"] },
   { label: "Earn", href: "/underwrite", icon: Layers },
@@ -64,7 +65,7 @@ function NavLink({ item, path }: { item: Item; path: string }) {
   );
 }
 
-function WalletPill({ compact = false }: { compact?: boolean }) {
+export function WalletPill({ compact = false }: { compact?: boolean }) {
   const { publicKey, balances, kind, showWallet } = useRukyWallet();
   if (!publicKey)
     return (
@@ -94,7 +95,7 @@ function Logo() {
   return (
     <Link href="/" aria-label="ruky home" className="flex shrink-0 items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={30} height={28} className="logo-img h-[28px] w-auto" />
+      <img src="/logo-sm.png" alt="" width={30} height={28} className="logo-img h-[28px] w-auto" />
       <span className="font-sans text-[24px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
       <span className="hidden sm:inline-flex">
         <Badge>DEVNET</Badge>

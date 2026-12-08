@@ -1,6 +1,6 @@
 # Ruky: submission answers
 
-Copy each answer into the form field with the same name. Numbers are from https://rukytrade.xyz/api/proof at 17:02 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
+Copy each answer into the form field with the same name. Numbers are from https://rukytrade.xyz/api/proof at 18:03 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
 
 ## Project name
 
@@ -74,9 +74,9 @@ So Ruky seeds crash markets with 250 mUSDC, and batches that backers fill make c
 
 Every number below is counted from Solana devnet transactions by Ruky's indexer, and each one links to Solscan on https://rukytrade.xyz/proof.
 
-- 86 markets created. 84 resolved from Pyth. None waiting.
-- Wallets outside Ruky: 9 wallets, 8 covers opened, 8 swaps, 9.70 mUSDC volume, 1 payout of 4.24 mUSDC. These include test wallets we made on the site while checking it.
-- Ruky's own wallets: 70 swaps and 116.71 mUSDC volume. The demo book behind them is a simulated perp, hedged with real devnet swaps, and it is labeled SIMULATED in the app.
+- 90 markets created. 84 resolved from Pyth. None waiting.
+- Wallets outside Ruky: 11 wallets, 10 covers opened, 11 swaps, 14.22 mUSDC volume, 1 payout of 4.24 mUSDC. These include test wallets we made on the site while checking it.
+- Ruky's own wallets: 72 swaps and 122.89 mUSDC volume. The demo book behind them is a simulated perp, hedged with real devnet swaps, and it is labeled SIMULATED in the app.
 - Latest paid hedge: bought for 1.43 mUSDC, paid 4.24 mUSDC to the owner, 12 seconds after the end, resolved from Pyth at $58.7385. This was an hourly cover; the 4-hour and 24-hour covers use the same program path.
   - buy: https://solscan.io/tx/22mRtHN3bVK1eF7vJztWYiaA8T9EvbwhWWZA9Vb2FKD1Hn8fs5kUqBN2ALk59eBFCuM4Zf7CVgpgGsqgUneN8mem?cluster=devnet
   - resolve: https://solscan.io/tx/2WyuzU31TumLuqbSbLMyVFS9ETzxLTdZQ7jnSSZ7Scv5aM8Y1grFP1TnjHmPKCsFt5BhM1H7iMDhy8nmXtjZNHRK?cluster=devnet
@@ -84,6 +84,7 @@ Every number below is counted from Solana devnet transactions by Ruky's indexer,
 - First live crash cover: a test wallet insured $1,000 of SOL at $59.89 with the line at $58.00. Ruky created `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. At 17:00 SOL was $58.82, above the line, so the cover paid nothing and the cost was spent. That is how it is meant to work. Cover: https://rukytrade.xyz/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe
 - A 24-hour short cover is open: entry $59.02, pays if SOL ends above $65.00 at 17:00 GMT on 9 Dec. It bought 101.36 YES for 3.81 mUSDC. https://rukytrade.xyz/c/C75AMnEUqAhDr9ZY5c6sTavw5MewFRPoNUHXi3N1KtEP
 - Two 4-hour covers with 6 periods each are open. Their first period ends at 20:00 GMT, when Ruky renews them.
+- Sign-in to cover in under a minute: a new test wallet got [50 mUSDC and 0.02 SOL](https://solscan.io/tx/2FFFpX3C74QJcNmEhDgmL5mwwGReXHVHbonzouRjQDzz7PqeFLtGkzsPZMyuVFrAZX6fqnExdeoQLn9BmKCmUWWF?cluster=devnet) about 4 seconds after it was chosen, [opened a 4-hour cover](https://solscan.io/tx/2Ed3m4TvtdaTyBVFax4NxQTLhnKKxcnGUpJWx1qDsbTrRcUP9oGFEzhLfuggaYBx3JRE2zgU1gZfVZgdxGH3TvEs?cluster=devnet) in 1.9 seconds, the keeper [bought 35.98 NO for 0.70 mUSDC](https://solscan.io/tx/3MpJgBQqLGrULXq3nwbLz8e2zK6jsW3GMijd4PYrLRA1eqoZgSuXSG6e4ZAJEhwxqv1qsL4hwh3aBTz2w6GqfCz9?cluster=devnet) about 20 seconds later, and [stopping it](https://solscan.io/tx/5axQZ5rvw1hpy2p19bgs9RtdkuYosspPdWFzn3ETqk7mJoGQCnMEtzh74W8PvWRu6zqifoeNcuFeKNCCZQ1CSEJ9?cluster=devnet) took 2.1 seconds and returned the unspent budget.
 - Earn: a test wallet put 50 mUSDC into the 20:00 GMT batch: https://solscan.io/tx/374PjPvn7Ld3H74nJ8ns4tMYkTuA4kG87XL7povnruCWdH1C8RnWF2rHzYe686sjNwPe?cluster=devnet
 
 The full list of what is shown, what is only in code, and the limits we found is in docs-public/CLAIMS.md.

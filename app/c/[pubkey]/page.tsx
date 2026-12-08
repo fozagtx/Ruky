@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { coverDetail } from "@/lib/server/queries";
 import { StopCover } from "@/components/stop-cover";
-import { Acct, Empty, PageHead, Slip, Sol, Stat, Tx, usd, usdc } from "@/components/ui";
+import { Acct, Empty, Meter, PageHead, Slip, Sol, Stat, Tx, usd, usdc } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
 import { resolvedFrom } from "@/lib/resolved-from";
 
@@ -74,6 +74,15 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
             <Stat label="Paid you" value={`${usdc(paid)}`} tone={paid > 0n ? "payout" : undefined} />
             <Stat label="Spent on cover" value={usdc(spent)} />
             <Stat label="Periods" value={`${c.periodsDone} / ${c.periodsTotal}`} />
+          </div>
+          <div className="surface px-5 py-4">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <p className="label">Budget used</p>
+              <p className="num text-[13px] text-ink-soft">
+                {usdc(c.budget - c.budgetLeft)} of {usdc(c.budget)} mUSDC
+              </p>
+            </div>
+            <Meter used={Number(c.budget - c.budgetLeft)} limit={Number(c.budget)} label="Budget used" />
           </div>
 
           <Slip route="ruky/cover/current" meta={openMarket ? `expires ${time(openMarket.endTs)}` : undefined}>

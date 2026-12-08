@@ -44,21 +44,23 @@ export default function MePage() {
 
   if (!owner)
     return (
-      <div className="max-w-[640px]">
+      <div>
         <PageHead
           eyebrow="My covers"
           title="Sign in to see your covers"
           sub="Sign in with your email or a wallet you have, or use a test wallet kept in this browser. Want to see how it works first? Try the demo."
         />
-        <button type="button" onClick={showWallet} className="btn-ink h-[60px] w-full text-[17px]">
-          Sign in
-        </button>
-        <Link
-          href="/?demo=1"
-          className="mt-3 flex h-[56px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
-        >
-          Try the demo
-        </Link>
+        <div className="max-w-[640px]">
+          <button type="button" onClick={showWallet} className="btn-ink h-[56px] w-full text-[16px]">
+            Sign in
+          </button>
+          <Link
+            href="/?demo=1"
+            className="mt-3 flex h-[52px] w-full items-center justify-center rounded-full border border-ink text-[15px] font-medium text-ink transition-colors hover:bg-ink hover:text-cream"
+          >
+            Try the demo
+          </Link>
+        </div>
       </div>
     );
 

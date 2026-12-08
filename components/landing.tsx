@@ -7,7 +7,7 @@ import { proofTotals } from "@/lib/proof/queries";
 import { CRASH_SEED_USDC, PRICE_CAP, coverStrikeFor, initialPriceBps, payoffSeries, plan, stdDev } from "@/lib/hedge/math";
 import { amountForTokens, freshReserves } from "@/lib/hedge/pm-amm-helpers";
 import { PayoffChart } from "./payoff-chart";
-import { Acct, Pyth, PythMark, Slip, Sol, SolMark, Tx, usd, usdc } from "./ui";
+import { Acct, Pyth, PythMark, Sol, SolMark, Tx, slipLabel, usd, usdc } from "./ui";
 
 // Worked example: $1,000 of SOL at $56.00, a 4-hour crash cover. The cost is what a fresh
 // Ruky crash market would charge at that price, from the same pm-AMM math the quote uses.
@@ -23,24 +23,27 @@ const EX_PREMIUM =
 const EX = plan(EX_POS, { spot: 56, premium: EX_PREMIUM });
 const EX_SERIES = payoffSeries(EX_POS, EX, 241);
 
+/** The hero's example cover: the same numbers as the worked example below. */
+export const HERO_EXAMPLE = { size: EX_POS.size, entry: EX_POS.entry, line: EX.strike, pays: EX.tokens, cost: EX.premium };
+
 /* ---------- shared bits ---------- */
 
 export function SectionHead({ eyebrow, title, sub, id }: { eyebrow: string; title: ReactNode; sub?: ReactNode; id?: string }) {
   return (
     <div id={id} className="mb-7 max-w-[820px] scroll-mt-28">
-      <p className="label mb-4">{eyebrow}</p>
-      <h2 className="text-[clamp(32px,3.2vw,52px)] font-normal leading-[1.05] tracking-[-0.03em]">{title}</h2>
-      {sub ? <p className="mt-4 max-w-[640px] text-[17px] leading-relaxed text-ink-soft">{sub}</p> : null}
+      <p className="mb-2 text-[13px] font-medium text-ink-soft">{eyebrow}</p>
+      <h2 className="text-balance text-[clamp(30px,4vw,48px)] font-semibold leading-[1.02] tracking-[-0.04em]">{title}</h2>
+      {sub ? <p className="mt-4 max-w-[640px] text-[16px] leading-snug text-ink-soft">{sub}</p> : null}
     </div>
   );
 }
 
 function Tile({ route, meta, className = "", children }: { route: string; meta?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className={`flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-ink bg-cream ${className}`}>
-      <div className="flex items-center justify-between gap-3 border-b border-ink px-5 py-2.5 font-mono text-[12px]">
-        <span className="text-ink">{route}</span>
-        {meta ? <span className="text-ink-soft">{meta}</span> : null}
+    <div className={`surface flex min-w-0 flex-col overflow-hidden ${className}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-5 py-2.5 text-[13px]">
+        <span className="font-medium text-ink">{slipLabel(route)}</span>
+        {meta ? <span className="font-mono text-[12px] text-ink-soft">{meta}</span> : null}
       </div>
       <div className="flex flex-1 flex-col px-5 py-5 sm:px-6">{children}</div>
     </div>
@@ -60,11 +63,11 @@ const BUILT_ON: { name: ReactNode; what: string; href: string }[] = [
 export function BuiltOn() {
   return (
     <section aria-label="Built on">
-      <p className="label mb-5">Built on and settled with</p>
-      <ul className="grid gap-px overflow-hidden rounded-[10px] border border-ink bg-ink-line sm:grid-cols-2 lg:grid-cols-4">
+      <p className="mb-4 text-[13px] font-medium text-ink-soft">Built on and settled with</p>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {BUILT_ON.map((b, i) => (
-          <li key={i} className="bg-cream">
-            <a href={b.href} target="_blank" rel="noreferrer" className="block h-full px-6 py-6 transition-colors hover:bg-greige/60">
+          <li key={i}>
+            <a href={b.href} target="_blank" rel="noreferrer" className="surface block h-full px-6 py-6 transition-colors">
               <p className="text-[26px] leading-none tracking-[-0.02em]">{b.name}</p>
               <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">{b.what}</p>
             </a>
@@ -77,11 +80,11 @@ export function BuiltOn() {
 
 /* ---------- how it works ---------- */
 
-const STEPS: { n: string; t: ReactNode; d: string; tag: string }[] = [
-  { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves your cover budget of mUSDC into a vault that only you can withdraw from." },
-  { n: "02", t: "Ruky buys the cover", tag: "every period", d: "pm-AMM tokens that pay 1 mUSDC each if SOL ends at or below your line (above it when you're short). Enough to pay your loss down to the line." },
-  { n: "03", t: <>Resolved from <Pyth /></>, tag: "at expiry", d: "Ruky resolves the market from the Pyth SOL/USD price logged for that minute, and links the sample. No valid price, no guess." },
-  { n: "04", t: "Paid, then renewed", tag: "same tx", d: "If SOL crossed the line, the payout goes straight to your wallet, and the next period's cover is bought in the same transaction." },
+const STEPS: { n: string; t: ReactNode; d: string; tag: string; chips: string[] }[] = [
+  { n: "1", t: "Fund once", tag: "you sign", d: "One signature moves your cover budget of mUSDC into a vault that only you can withdraw from.", chips: ["budget 12.00 mUSDC", "→ your vault"] },
+  { n: "2", t: "Ruky buys the cover", tag: "every period", d: "pm-AMM tokens that pay 1 mUSDC each if SOL ends at or below your line (above it when you're short). Enough to pay your loss down to the line.", chips: ["buy 35.98 tokens", "SOL ≤ line pays 1 each"] },
+  { n: "3", t: <>Resolved from <Pyth /></>, tag: "at expiry", d: "Ruky resolves the market from the Pyth SOL/USD price logged for that minute, and links the sample. No valid price, no guess.", chips: ["Pyth SOL/USD", "sample linked"] },
+  { n: "4", t: "Paid, then renewed", tag: "same tx", d: "If SOL crossed the line, the payout goes straight to your wallet, and the next period's cover is bought in the same transaction.", chips: ["+ payout → you", "↻ next period"] },
 ];
 
 export function HowItWorks({ id = "how" }: { id?: string }) {
@@ -93,21 +96,22 @@ export function HowItWorks({ id = "how" }: { id?: string }) {
         title="One signature. Then Ruky renews your cover every period."
         sub="Ruky never touches your SOL or your perp. It holds only the cover budget and works it, period after period, until you stop it or it runs out."
       />
-      <ol className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {/* the rail joining the steps */}
-        <span aria-hidden className="absolute left-0 right-0 top-[22px] hidden border-t border-dashed border-ink-mute xl:block" />
-        {STEPS.map((s, i) => (
-          <li key={s.n} className="relative">
-            <div className="relative z-10 mb-4 flex items-center gap-3">
-              <span className={`grid h-11 w-11 place-items-center rounded-full border font-mono text-[13px] ${i === 1 ? "border-violet bg-violet text-cream" : "border-ink bg-cream"}`}>
-                {s.n}
-              </span>
-              <span className="rounded-full border border-ink-line bg-greige px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-soft">{s.tag}</span>
+      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((st) => (
+          <li key={st.n} className="surface flex flex-col p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-ink/10 text-[13px] font-semibold">{st.n}</span>
+              <span className="rounded-full border border-ink/15 px-2.5 py-0.5 font-mono text-[11px] text-ink-soft">{st.tag}</span>
             </div>
-            <Slip route={`ruky/step/${s.n}`}>
-              <p className="text-[22px] leading-tight">{s.t}</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{s.d}</p>
-            </Slip>
+            <h3 className="mt-4 text-[20px] font-semibold leading-tight tracking-[-0.02em]">{st.t}</h3>
+            <p className="mt-2 text-[14px] leading-snug text-ink-soft">{st.d}</p>
+            <div className="mt-auto flex min-w-0 flex-col gap-1.5 pt-5">
+              {st.chips.map((c) => (
+                <span key={c} className="truncate rounded-lg border border-ink/15 bg-ink/[0.04] px-2.5 py-1.5 font-mono text-[12px] text-ink/80">
+                  {c}
+                </span>
+              ))}
+            </div>
           </li>
         ))}
       </ol>
@@ -244,7 +248,7 @@ export async function Bento() {
 
         {/* F: live numbers */}
         <Link href="/proof" className="group lg:col-span-6">
-          <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-ink bg-ink text-cream sm:grid-cols-4">
+          <div className="grid grid-cols-2 overflow-hidden rounded-[15px] bg-[#1d1730] text-white shadow-[0_12px_32px_rgba(24,24,27,0.18)] sm:grid-cols-4">
             {[
               ["Outside wallets", String(t?.outside.wallets ?? 0)],
               ["Outside swaps", String(t?.outside.swaps ?? 0)],
@@ -282,12 +286,12 @@ export function Faq({ id = "faq" }: { id?: string }) {
   return (
     <section className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       <SectionHead id={id} eyebrow="FAQ" title="Questions, answered plainly." sub="Anything else, the program is small enough to read." />
-      <div className="divide-y divide-ink-line overflow-hidden rounded-[10px] border border-ink bg-cream">
+      <div className="surface divide-y divide-ink-line overflow-hidden">
         {FAQ.map(([q, a]) => (
           <details key={q} className="group px-5 py-1 sm:px-6">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[18px] leading-snug [&::-webkit-details-marker]:hidden">
               {q}
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-ink-line font-mono text-[14px] transition-transform group-open:rotate-45">+</span>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink/10 font-mono text-[14px] transition-transform group-open:rotate-45">+</span>
             </summary>
             <p className="pb-5 pr-10 text-[15px] leading-relaxed text-ink-soft">{a}</p>
           </details>
@@ -301,23 +305,22 @@ export function Faq({ id = "faq" }: { id?: string }) {
 
 export function CtaBand({ href = "/#protect" }: { href?: string }) {
   return (
-    <section className="overflow-hidden rounded-[14px] border border-ink bg-ink text-cream">
-      <div className="flex items-center justify-between border-b border-cream/15 px-6 py-3 font-mono text-[12px] text-cream/80 sm:px-10">
-        <span>ruky/cover/new</span>
-        <span>sign once</span>
-      </div>
-      <div className="grid items-end gap-8 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:py-16">
-        <h2 className="text-[clamp(36px,4vw,64px)] font-normal leading-[1.02] tracking-[-0.03em]">
-          SOL crashes. Ruky pays.
-          <br />
-          <span className="text-cream/80">Set the line once. It renews every period.</span>
-        </h2>
-        <div>
-          <Link href={href} className="inline-flex h-[64px] w-full items-center justify-center rounded-[6px] bg-cream font-mono text-[17px] text-ink transition-colors hover:bg-field">
-            Insure my SOL
-          </Link>
-          <p className="mt-3 font-mono text-[12px] text-cream/80">One signature. Stop any time.</p>
-        </div>
+    <section className="grain relative isolate mx-auto w-full overflow-hidden rounded-[28px] border border-ink/10 px-6 py-20 sm:px-12 sm:py-24">
+      {/* Wallet402's closing band: peach, coral and lavender washes on a light ground. */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_12%_20%,#ffcf8a_0%,transparent_65%),radial-gradient(55%_75%_at_88%_30%,#c9b7f2_0%,transparent_65%),radial-gradient(60%_80%_at_55%_110%,#f6a19a_0%,transparent_65%)] dark:opacity-60"
+      />
+      <h2 className="max-w-2xl text-balance text-[clamp(30px,4.4vw,52px)] font-semibold leading-[1.02] tracking-[-0.04em] text-[#1d1730]">
+        SOL crashes. Ruky pays.
+        <br />
+        Set the line once. It renews every period.
+      </h2>
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        <Link href={href} className="inline-flex h-[52px] items-center justify-center rounded-full bg-[#1d1730] px-8 text-[16px] font-medium text-white transition-colors hover:bg-[#1d1730]/85">
+          Insure my SOL
+        </Link>
+        <p className="font-mono text-[12px] text-[#1d1730]">One signature. Stop any time.</p>
       </div>
     </section>
   );

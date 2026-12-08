@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PM_AMM_PROGRAM_ID, PYTH_SOL_USD_FEED, RUKY_PROGRAM_ID } from "@/lib/solana/constants";
+import { ThemeToggle } from "./theme-toggle";
 import { Badge, Pyth, solscanAccount } from "./ui";
 
 const COLS: { title: string; links: { label: string; href: string; ext?: boolean }[] }[] = [
@@ -32,14 +33,14 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ theme = false }: { theme?: boolean }) {
   return (
-    <footer className="mt-8 border-t border-ink bg-cream">
+    <footer className="mt-8 border-t border-ink/10 bg-cream">
       <div className="mx-auto grid max-w-page gap-12 px-5 py-14 sm:px-10 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.6fr))] lg:px-14">
         <div>
           <Link href="/" className="flex items-center gap-2.5" aria-label="ruky home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" width={34} height={32} className="logo-img h-[32px] w-auto" />
+            <img src="/logo-sm.png" alt="" width={34} height={32} className="logo-img h-[32px] w-auto" />
             <span className="font-sans text-[28px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
             <Badge>DEVNET</Badge>
           </Link>
@@ -71,7 +72,10 @@ export function SiteFooter() {
       <div className="border-t border-ink-line">
         <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 font-mono text-[12px] text-ink-mute sm:px-10 lg:px-14">
           <span>Devnet only. mUSDC is test money. Protection is partial and not guaranteed.</span>
-          <span>Hedges on pm-AMM · resolved by Ruky from <Pyth /></span>
+          <span className="flex items-center gap-4">
+            Hedges on pm-AMM · resolved by Ruky from <Pyth />
+            {theme ? <ThemeToggle /> : null}
+          </span>
         </div>
       </div>
     </footer>
