@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney, isFunding } from "@/lib/client/burner";
 import { affordableSize, isShort } from "@/lib/client/afford";
+import { DEFAULT_SIZE } from "@/lib/defaults";
 import { openCover } from "@/lib/client/open-cover";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { signInIntent, useWalletUi } from "@/lib/client/wallet-ui";
@@ -79,7 +80,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   // The Start page (app/app/page.tsx) opens this with ?size=5000&period=24h&side=short.
   const [size, setSize] = useState(() => {
     const v = Number((params.get("size") ?? "").replace(/,/g, ""));
-    return Number.isFinite(v) && v >= 1 ? String(v) : "1000";
+    return Number.isFinite(v) && v >= 1 ? String(v) : String(DEFAULT_SIZE);
   });
   const [s, setS] = useState<Settings>(() => ({
     ...DEFAULTS,

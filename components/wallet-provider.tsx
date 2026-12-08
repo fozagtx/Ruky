@@ -15,7 +15,7 @@ import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react
 import type { WalletError } from "@solana/wallet-adapter-base";
 import { CoinbaseWalletAdapter } from "@solana/wallet-adapter-coinbase";
 import { TrustWalletAdapter } from "@solana/wallet-adapter-trust";
-import { Connection } from "@solana/web3.js";
+import { browserConnection, browserRpc, PUBLIC_WS } from "@/lib/client/rpc";
 import { config } from "@/lib/config";
 import { SIGNED_IN_EVENT, WalletUiContext, signInIntent, type WalletUi } from "@/lib/client/wallet-ui";
 import {
@@ -40,6 +40,7 @@ const cancelled = (m: string) => /reject|denied|cancel|declin/i.test(m);
 export function RukyWalletProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [endpoint] = useState(() => browserRpc());
   const [testChosen, setTestChosen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deeplink, setDeeplink] = useState<DeeplinkSession | null>(null);
@@ -51,7 +52,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
       setTask({ text: "Sending your transaction…" });
       try {
         const { signed, pending } = finishSign(params);
-        const conn = new Connection(config.rpcUrl, "confirmed");
+        const conn = browserConnection();
         const sig = await conn.sendRawTransaction(signed, { preflightCommitment: "confirmed" }).catch((e: Error) => {
           throw new Error(/blockhash/i.test(e.message) ? "That took too long in the wallet. Please try again." : e.message);
         });
@@ -151,7 +152,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ConnectionProvider endpoint={config.rpcUrl}>
+    <ConnectionProvider endpoint={endpoint} config={{ commitment: "confirmed", wsEndpoint: PUBLIC_WS }}>
       <WalletProvider wallets={wallets} autoConnect={!PRIVY_APP_ID} onError={onError} localStorageKey="ruky-wallet-name">
         <WalletUiContext.Provider value={ui}>
           {children}

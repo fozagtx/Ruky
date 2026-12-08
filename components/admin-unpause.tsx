@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import bs58 from "bs58";
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { config } from "@/lib/config";
+import { browserConnection } from "@/lib/client/rpc";
 import { RukyClient } from "@/lib/solana/ruky-client";
 import { Tx } from "@/components/ui";
 
@@ -21,7 +22,7 @@ function readKey(text: string): Keypair {
  * read and used in this browser only; nothing about it is sent to Ruky's server.
  */
 export function AdminUnpause() {
-  const conn = useMemo(() => new Connection(config.rpcUrl, "confirmed"), []);
+  const conn = useMemo(() => browserConnection(), []);
   const ruky = useMemo(() => new RukyClient(conn, new PublicKey(config.collateralMint)), [conn]);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [builderSol, setBuilderSol] = useState<number | null>(null);
