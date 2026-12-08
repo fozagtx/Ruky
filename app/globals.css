@@ -198,6 +198,29 @@ html.dark .grain::after {
   mix-blend-mode: screen;
   opacity: 0.05;
 }
+/* The closing band's peach, coral and lavender washes drift slowly, like Wallet402's live gradient. */
+.mesh-drift {
+  background-color: #f4f1ee;
+  background-image:
+    radial-gradient(60% 80% at 12% 20%, #ffcf8a 0%, transparent 65%),
+    radial-gradient(55% 75% at 88% 30%, #c9b7f2 0%, transparent 65%),
+    radial-gradient(60% 80% at 55% 110%, #f6a19a 0%, transparent 65%);
+  background-size: 140% 140%;
+  animation: mesh-drift 18s ease-in-out infinite alternate;
+}
+@keyframes mesh-drift {
+  0% {
+    background-position: 0% 0%, 100% 20%, 40% 100%;
+  }
+  100% {
+    background-position: 100% 60%, 0% 80%, 70% 0%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-drift {
+    animation: none;
+  }
+}
 /* The lines of the hero's example land one at a time. */
 @keyframes land {
   0% {
