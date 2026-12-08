@@ -42,3 +42,21 @@ export async function readCoinbaseSol(): Promise<number> {
   if (!Number.isFinite(v) || v <= 0) throw new Error("coinbase: bad price");
   return v;
 }
+
+/**
+ * Coinbase SOL-USD 1-minute candle that ends at `endTs`: its close is the last
+ * trade at or before `endTs`. Public endpoint, no key. Null when Coinbase has
+ * no candle for that minute (no trades) or does not answer.
+ */
+export async function readCoinbaseCandle(endTs: number): Promise<{ close: number; time: number } | null> {
+  const start = new Date((endTs - 60) * 1000).toISOString();
+  const end = new Date(endTs * 1000).toISOString();
+  const url = `https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=${start}&end=${end}`;
+  const res = await fetch(url, { cache: "no-store", headers: { "user-agent": "ruky-keeper" } });
+  if (!res.ok) throw new Error(`coinbase candles ${res.status}`);
+  // [[time, low, high, open, close, volume], ...], newest first; time is the bucket start.
+  const rows = (await res.json()) as [number, number, number, number, number, number][];
+  const c = rows.find((r) => r[0] === endTs - 60);
+  if (!c || !Number.isFinite(c[4]) || c[4] <= 0) return null;
+  return { close: c[4], time: endTs };
+}

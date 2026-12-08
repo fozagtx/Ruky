@@ -1,14 +1,15 @@
 import "server-only";
 import { ComputeBudgetProgram, PublicKey } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, getAccount } from "@solana/spl-token";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { ata } from "@/lib/solana/ruky-client";
 import { hedgePays, plan, type Side } from "@/lib/hedge/math";
 import { quoteSwap } from "@/lib/hedge/pm-amm-helpers";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
-import { ensureMarket, expiryFor } from "./market-factory";
+import { ensureMarket } from "./market-factory";
+import { nextPeriodEnd } from "./schedule";
 import { freshSpot } from "./price-logger";
 import { sendOnce } from "./tx";
 
@@ -31,13 +32,13 @@ async function openPerp(side: Side, spot: number) {
   const period = demoPeriodSecs();
   const now = Math.floor(Date.now() / 1000);
   if ((retryAt.get(side) ?? 0) > now) return;
-  const endTs = expiryFor(now, period);
+  const endTs = nextPeriodEnd(now, period);
   // Whatever happens below, one attempt per side per period: a failure must not
   // spin up (and seed) a fresh market every tick.
   retryAt.set(side, endTs);
 
   const p = plan({ side, size: DEMO_SIZE_USD, entry: spot, periodSecs: period, coverPct: DEMO_COVER }, { spot });
-  const market = await ensureMarket({ strike: p.strike, endTs, targetYesBps: p.yesBps, buyAtTs: now + 20 });
+  const market = await ensureMarket({ strike: p.strike, endTs, targetYesBps: p.yesBps, buyAtTs: now + 20, owner: "demo" });
   if (!market) return;
 
   const marketPk = new PublicKey(market);
@@ -111,9 +112,15 @@ async function openPerp(side: Side, spot: number) {
   );
 }
 
-/** Close perps whose hedge market resolved, at the resolution price (capped at the reference stop). */
+/**
+ * Close perps whose hedge market resolved, at the resolution price (capped at the reference stop).
+ * A perp whose market was waiting for a price is closed without a result so the book keeps
+ * running; if that market resolves later, its result is filled in here.
+ */
 async function closeResolved() {
-  const open = await db.query.demoPerps.findMany({ where: eq(schema.demoPerps.status, "open") });
+  const open = await db.query.demoPerps.findMany({
+    where: or(eq(schema.demoPerps.status, "open"), and(eq(schema.demoPerps.status, "closed"), isNull(schema.demoPerps.exit))),
+  });
   for (const perp of open) {
     const hedge = await db.query.demoHedges.findFirst({ where: eq(schema.demoHedges.perpId, perp.id) });
     if (!hedge) {
@@ -124,7 +131,9 @@ async function closeResolved() {
     }
     const m = await db.query.markets.findFirst({ where: eq(schema.markets.pubkey, hedge.market) });
     if (m?.status === "unresolvable") {
-      await db.update(schema.demoPerps).set({ status: "closed", closedAt: new Date() }).where(eq(schema.demoPerps.id, perp.id));
+      if (perp.status === "open") {
+        await db.update(schema.demoPerps).set({ status: "closed", closedAt: new Date() }).where(eq(schema.demoPerps.id, perp.id));
+      }
       continue;
     }
     if (!m || (m.status !== "resolved" && m.status !== "reclaimed") || m.resolvePrice == null) continue;
@@ -135,10 +144,15 @@ async function closeResolved() {
     const perpPnl = (side === "long" ? 1 : -1) * q * (exit - perp.entry);
     const payout = hedgePays(side, m.resolvePrice, perp.strike) ? hedge.tokens : 0n;
     const pnl = perpPnl + Number(payout - hedge.premium) / 1e6;
-    await db.update(schema.demoHedges).set({ payout }).where(eq(schema.demoHedges.id, hedge.id));
+    // The builder cashes the demo book's winning tokens with claim_winnings when it
+    // reclaims the market's seed (resolver.ts runReclaimer); that tx is the claim.
+    await db
+      .update(schema.demoHedges)
+      .set({ payout, claimSig: payout > 0n ? (m.reclaimSig ?? hedge.claimSig) : hedge.claimSig })
+      .where(eq(schema.demoHedges.id, hedge.id));
     await db
       .update(schema.demoPerps)
-      .set({ status: "closed", exit, pnl, closedAt: new Date() })
+      .set({ status: "closed", exit, pnl, closedAt: perp.closedAt ?? new Date() })
       .where(eq(schema.demoPerps.id, perp.id));
     await logEvent(
       "info",

@@ -12,6 +12,7 @@ import { runReclaimer, runResolver } from "./resolver";
 import { runRoller } from "./roller";
 import { runDemoBook } from "./demo-book";
 import { onTxOutcome } from "./tx";
+import { recordStepError, stepErrors, type StepErrorView } from "./state";
 
 const TICK_MS = 10_000;
 const LEASE_SECS = 45;
@@ -24,9 +25,13 @@ interface KeeperState {
   leader: boolean;
   running: boolean;
   lastTickAt: number;
+  /** Failed sends in a row; only these trip the breaker. */
   consecutiveFailures: number;
   timer?: NodeJS.Timeout;
 }
+
+/** Errors per step in the last hour, including errors before any send. */
+export const keeperStepErrors = (): Record<string, StepErrorView> => stepErrors();
 
 const g = globalThis as unknown as { __rukyKeeper?: KeeperState };
 export const keeper: KeeperState = (g.__rukyKeeper ??= {
@@ -84,6 +89,7 @@ async function step(name: string, fn: () => Promise<void>) {
   try {
     await fn();
   } catch (e) {
+    recordStepError(name, (e as Error).message);
     await logEvent("error", name, (e as Error).message);
   }
 }

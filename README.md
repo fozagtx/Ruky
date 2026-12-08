@@ -72,7 +72,8 @@ At each expiry the keeper:
 
 1. Takes the last Pyth SOL/USD sample published at or before the expiry, at most 60 seconds old.
 2. Rejects it if Pyth's confidence band is wider than 1% of the price, or if it differs from Coinbase by more than 1%.
-3. If it passes, calls `resolve_market`. YES wins only if the price is strictly above the strike. If no sample passes within 10 minutes, the market stays unresolved. Ruky never guesses.
+3. If it passes, calls `resolve_market`. YES wins only if the price is strictly above the strike.
+4. If no Pyth sample passes, Ruky uses the newest Coinbase sample it logged in the minute before expiry, then the close of Coinbase's 1-minute candle that ends at expiry. The market page names the source ("Resolved from"). With no price from any source, the market shows "waiting for a price" after 10 minutes and Ruky retries every minute. It never guesses.
 
 Every resolution is stored with the sample it used. `/verify` re-checks each one with the same rules (from `lib/keeper/rules.ts`) and shows the result, so it can be compared with Pyth's price history. But nothing on-chain checks it: pm-AMM and the Ruky program accept whatever the builder key signs. So settlement is **priced by Pyth but trusted to Ruky**. Pyth does not enforce it.
 
@@ -80,7 +81,7 @@ Every resolution is stored with the sample it used. `/verify` re-checks each one
 
 ### When something fails
 
-- **No valid price.** The market stays unresolved for good. Covers holding it stop rolling and show "waiting on price". The owner can stop the cover and get the unspent budget back, but that period's hedge tokens can't be redeemed until the market is resolved.
+- **No valid price.** The market waits and Ruky keeps retrying, falling back to Coinbase. Covers holding it stop rolling and show "waiting for a price". The owner can stop the cover at any time and get the unspent budget and hedge tokens back; the tokens redeem once the market resolves.
 - **No dispute process.** Neither Ruky nor pm-AMM has a dispute window or a permissionless fallback. pm-AMM's README lists admin-only resolution as a known limitation.
 - **A hedge buy fails.** Nothing is spent. The keeper retries on the next 10-second tick, or skips the period if the hedge would cost more than the price cap or the budget has run out.
 - **A rollover fails.** The payout settles on its own (`settle_hedge`) and the next hedge is bought on a later tick. Until then the cover has no hedge.

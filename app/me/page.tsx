@@ -13,11 +13,11 @@ interface CoverRow {
   periodsDone: number;
   periodsTotal: number;
   budgetLeft: string;
-  status: "active" | "exhausted" | "closed" | "stalled";
+  status: "active" | "exhausted" | "closed" | "stalled" | "needs_attention";
   createdAt: string;
 }
 
-const STATUS = { active: "Active", exhausted: "Finished", closed: "Stopped", stalled: "Waiting on price" } as const;
+const STATUS = { active: "Active", exhausted: "Finished", closed: "Stopped", stalled: "Waiting for a price", needs_attention: "Needs attention" } as const;
 
 export default function MePage() {
   const { publicKey, balances, kind, walletName, exportTestKey, showWallet } = useRukyWallet();

@@ -10,6 +10,52 @@ export async function latestPrice() {
   });
 }
 
+/** mUSDC still locked as seed in markets not yet reclaimed (raw, 6 dp). */
+export async function lockedSeedRaw(): Promise<bigint> {
+  const [row] = await db
+    .select({ total: sum(schema.markets.seedAmount) })
+    .from(schema.markets)
+    .where(inArray(schema.markets.status, ["pending", "live", "resolved", "unresolvable"]));
+  return BigInt(row?.total ?? 0);
+}
+
+/** What /api/health reports about the keeper's work, from the database. */
+export async function healthFacts() {
+  const [[attn], [waiting], [oldestWaiting], locked, [lastHedge], [lastDemoHedge], [lastResolve], [lastDemoOpen]] = await Promise.all([
+    db.select({ n: count() }).from(schema.covers).where(eq(schema.covers.status, "needs_attention")),
+    db.select({ n: count() }).from(schema.markets).where(eq(schema.markets.status, "unresolvable")),
+    db
+      .select({ endTs: schema.markets.endTs })
+      .from(schema.markets)
+      .where(eq(schema.markets.status, "unresolvable"))
+      .orderBy(schema.markets.endTs)
+      .limit(1),
+    lockedSeedRaw(),
+    db.select({ at: schema.hedges.createdAt }).from(schema.hedges).orderBy(desc(schema.hedges.createdAt)).limit(1),
+    db.select({ at: schema.demoHedges.createdAt }).from(schema.demoHedges).orderBy(desc(schema.demoHedges.createdAt)).limit(1),
+    db
+      .select({ at: schema.events.ts })
+      .from(schema.events)
+      .where(and(eq(schema.events.type, "resolve"), eq(schema.events.level, "info")))
+      .orderBy(desc(schema.events.ts))
+      .limit(1),
+    db.select({ at: schema.demoPerps.openedAt }).from(schema.demoPerps).orderBy(desc(schema.demoPerps.openedAt)).limit(1),
+  ]);
+  const latest = (...ds: (Date | undefined)[]) => {
+    const t = Math.max(...ds.map((d) => d?.getTime() ?? 0));
+    return t > 0 ? new Date(t) : null;
+  };
+  return {
+    coversNeedingAttention: attn?.n ?? 0,
+    marketsWaitingForPrice: waiting?.n ?? 0,
+    oldestWaitingEndTs: oldestWaiting?.endTs ?? null,
+    lockedSeedUsdc: Number(locked) / 1e6,
+    lastHedgeAt: latest(lastHedge?.at, lastDemoHedge?.at),
+    lastResolveAt: lastResolve?.at ?? null,
+    demoBookLastOpenAt: lastDemoOpen?.at ?? null,
+  };
+}
+
 export async function coversByOwner(owner: string) {
   return db.query.covers.findMany({ where: eq(schema.covers.owner, owner), orderBy: desc(schema.covers.createdAt) });
 }

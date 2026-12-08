@@ -17,15 +17,18 @@ export interface KeeperEnv {
   mint: PublicKey;
   ruky: RukyClient;
   seedRaw: bigint;
-  dailySeedCapRaw: bigint;
+  maxLockedSeedRaw: bigint;
   demoPeriodSecs: number | null;
 }
+
+/** Server-side RPC: a private endpoint from RPC_URL when set (it holds an API key), else the public one. */
+export const serverRpcUrl = () => process.env.RPC_URL?.trim() || config.rpcUrl;
 
 let cached: KeeperEnv | null = null;
 
 export function keeperEnv(): KeeperEnv {
   if (cached) return cached;
-  const conn = new Connection(config.rpcUrl, "confirmed");
+  const conn = new Connection(serverRpcUrl(), "confirmed");
   const mint = new PublicKey(config.collateralMint);
   cached = {
     conn,
@@ -34,7 +37,7 @@ export function keeperEnv(): KeeperEnv {
     mint,
     ruky: new RukyClient(conn, mint),
     seedRaw: BigInt(Math.round(config.seedUsdc * 1e6)),
-    dailySeedCapRaw: BigInt(Math.round(config.dailySeedCapUsdc * 1e6)),
+    maxLockedSeedRaw: BigInt(Math.round(config.maxLockedSeedUsdc * 1e6)),
     demoPeriodSecs: config.demoPeriodSecs,
   };
   return cached;

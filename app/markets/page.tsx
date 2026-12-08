@@ -1,5 +1,6 @@
 import { marketsList } from "@/lib/server/queries";
 import { Acct, Empty, PageHead, Tx, usd, usdc } from "@/components/ui";
+import { resolvedFrom } from "@/lib/resolved-from";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ const STATUS: Record<string, string> = {
   live: "live",
   resolved: "resolved",
   reclaimed: "resolved · seed reclaimed",
-  unresolvable: "unresolved (no valid price)",
+  unresolvable: "waiting for a price",
 };
 
 export default async function MarketsPage() {
@@ -19,16 +20,16 @@ export default async function MarketsPage() {
       <PageHead
         eyebrow="Markets"
         title="Every pm-AMM market Ruky made"
-        sub="Each one asks whether SOL closes above a strike at a set minute. Ruky seeds it, hedges into it, and resolves it from the logged Pyth price. YES wins only if the price is strictly above the strike."
+        sub="Each one asks whether SOL closes above a strike at a set minute. Ruky seeds it, hedges into it, and resolves it from the logged Pyth price. If no Pyth price exists for that minute, it uses Coinbase and says so. YES wins only if the price is strictly above the strike."
       />
       {markets.length === 0 ? (
         <Empty>No markets yet. The keeper creates one when a cover needs a hedge.</Empty>
       ) : (
         <div className="overflow-x-auto rounded-[8px] border border-ink-line bg-cream">
-          <table className="w-full min-w-[860px] text-left font-mono text-[13px]">
+          <table className="w-full min-w-[980px] text-left font-mono text-[13px]">
             <thead className="text-ink-soft">
               <tr className="border-b border-ink-line">
-                {["Market", "Strike", "Expiry (UTC)", "Seed", "Status", "Resolution", "Txs"].map((h) => (
+                {["Market", "Strike", "Expiry (GMT)", "Seed", "Status", "Result", "Resolved from", "Txs"].map((h) => (
                   <th key={h} className="px-4 py-3 font-normal">{h}</th>
                 ))}
               </tr>
@@ -52,8 +53,9 @@ export default async function MarketsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {m.winningSide ? `${m.winningSide.toUpperCase()} · Pyth ${m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}` : "-"}
+                      {m.winningSide ? `${m.winningSide.toUpperCase()} · ${m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}` : "-"}
                     </td>
+                    <td className="px-4 py-3 text-ink-soft">{resolvedFrom(m) ?? "-"}</td>
                     <td className="space-x-3 px-4 py-3">
                       <Tx sig={m.initSig} label="init" />
                       <Tx sig={m.seedSig} label="seed" />

@@ -8,7 +8,18 @@ import { useRukyWallet } from "@/lib/client/wallet";
 import { markCoverClosed } from "@/app/c/[pubkey]/actions";
 
 /** The one CTA on /c/[pubkey]. Works while Ruky is paused: only the owner can call it. */
-export function StopCover({ cover, owner, closed }: { cover: string; owner: string; closed: boolean }) {
+export function StopCover({
+  cover,
+  owner,
+  closed,
+  notice,
+}: {
+  cover: string;
+  owner: string;
+  closed: boolean;
+  /** Shown to the owner above the button (e.g. the period's market has no price yet). */
+  notice?: string;
+}) {
   const router = useRouter();
   const wallet = useRukyWallet();
   const [busy, setBusy] = useState(false);
@@ -46,6 +57,7 @@ export function StopCover({ cover, owner, closed }: { cover: string; owner: stri
 
   return (
     <div>
+      {notice ? <p className="mb-4 rounded-[6px] border border-ink-line px-4 py-3 text-[14px] leading-relaxed text-ink">{notice}</p> : null}
       <button type="button" className="btn-ink h-[56px] w-full text-[16px]" disabled={busy} onClick={stop}>
         {busy ? "Stopping…" : "Stop cover"}
       </button>

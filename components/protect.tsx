@@ -29,7 +29,7 @@ const PERIOD_OPTS: { secs: number; label: string }[] = [
   { secs: 86_400, label: "24h" },
 ];
 const DEFAULTS: Settings = { side: "long", entry: "", periodSecs: 3_600, periods: 24, coverPct: 0.75, venue: "" };
-const VENUES = ["", "Drift", "Jupiter", "Pacifica", "Other"];
+const VENUES = ["", "Drift", "Pacifica", "Phoenix", "Other"];
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

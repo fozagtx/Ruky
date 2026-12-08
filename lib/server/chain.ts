@@ -9,7 +9,7 @@ const g = globalThis as unknown as { __rukyRead?: RukyClient };
 /** Read-only chain client for pages and API routes (no keys). */
 export function readClient(): RukyClient {
   if (!g.__rukyRead) {
-    const conn = new Connection(config.rpcUrl, "confirmed");
+    const conn = new Connection(process.env.RPC_URL?.trim() || config.rpcUrl, "confirmed");
     g.__rukyRead = new RukyClient(conn, new PublicKey(config.collateralMint));
   }
   return g.__rukyRead;

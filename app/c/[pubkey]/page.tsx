@@ -3,11 +3,12 @@ import { coverDetail } from "@/lib/server/queries";
 import { StopCover } from "@/components/stop-cover";
 import { Acct, Empty, PageHead, Slip, Sol, Stat, Tx, usd, usdc } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
+import { resolvedFrom } from "@/lib/resolved-from";
 
 export const dynamic = "force-dynamic";
 
 const fmtPeriod = (s: number) => (s % 86_400 === 0 ? `${s / 86_400}d` : s % 3_600 === 0 ? `${s / 3_600}h` : `${Math.round(s / 60)}m`);
-const time = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16) + " UTC";
+const time = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16) + " GMT";
 
 export default async function CoverPage({ params, searchParams }: { params: { pubkey: string }; searchParams: { opened?: string } }) {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(params.pubkey)) notFound();
@@ -21,7 +22,15 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
   const paid = hedges.reduce((a, h) => a + (h.payout ?? 0n), 0n);
   const spent = hedges.reduce((a, h) => a + h.premium, 0n);
   const verb = c.side === "long" ? "drops to" : "rises past";
-  const statusLabel = { active: "Active", exhausted: "Finished", closed: "Stopped", stalled: "Waiting on price" }[c.status];
+  const statusLabel = {
+    active: "Active",
+    exhausted: "Finished",
+    closed: "Stopped",
+    stalled: "Waiting for a price",
+    needs_attention: "Needs attention",
+  }[c.status];
+  const now = Math.floor(Date.now() / 1000);
+  const waiting = c.status === "stalled" || c.status === "needs_attention";
 
   return (
     <div>
@@ -41,7 +50,8 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
         sub={
           <>
             SOL {c.side} {usd(c.size, 0)} · entry {usd(c.entry)} · every {fmtPeriod(c.periodSecs)} × {c.periodsTotal} · {Math.round(c.coverPct * 100)}% cover
-            {c.venue ? ` · ${c.venue}` : ""}. Account <Acct addr={c.pubkey} />, opened in <Tx sig={c.openSig === "discovered" ? null : c.openSig} />.
+            {c.venue ? ` · ${c.venue}` : ""}. Account <Acct addr={c.pubkey} />
+            {c.openSig === "discovered" ? ", found on chain (looking up its open tx)." : <>, opened in <Tx sig={c.openSig} />.</>}
           </>
         }
       />
@@ -97,7 +107,19 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                           <td className="px-4 py-3">{usdc(h.tokens)} {h.side.toUpperCase()} · <Tx sig={h.buySig} label="buy" /></td>
                           <td className="px-4 py-3">{usdc(h.premium)}</td>
                           <td className="px-4 py-3">
-                            {h.status === "won" ? <span className="text-payout">won</span> : h.status === "lost" ? "expired" : h.status === "returned" ? "returned" : "open"}
+                            {h.status === "won" ? (
+                              <span className="text-payout">won</span>
+                            ) : h.status === "lost" ? (
+                              "expired"
+                            ) : h.status === "returned" ? (
+                              "returned"
+                            ) : h.status === "unresolved" || m?.status === "unresolvable" ? (
+                              "waiting for a price"
+                            ) : m && now < m.endTs ? (
+                              "open"
+                            ) : (
+                              "settling"
+                            )}
                           </td>
                           <td className="px-4 py-3">
                             {h.payout && h.payout > 0n ? (
@@ -109,9 +131,9 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                             )}
                           </td>
                           <td className="px-4 py-3 text-ink-soft">
-                            {p && m ? (
-                              <span title={`Pyth publish_time ${p.publishTime}`}>
-                                Pyth {usd(p.price, 4)} @ {new Date(p.publishTime * 1000).toISOString().slice(11, 19)} · {m.winningSide?.toUpperCase()} · <Tx sig={m.resolveSig} label="resolve" />
+                            {m && m.resolvePrice != null ? (
+                              <span title={p ? `Pyth publish_time ${p.publishTime}` : undefined}>
+                                {usd(m.resolvePrice, 4)} · {resolvedFrom(m)} · {m.winningSide?.toUpperCase()} · <Tx sig={m.resolveSig} label="resolve" />
                               </span>
                             ) : (
                               "-"
@@ -129,7 +151,16 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
 
         <aside className="min-w-0 space-y-6">
           <Slip route="ruky/cover/stop">
-            <StopCover cover={c.pubkey} owner={c.owner} closed={c.status === "closed"} />
+            <StopCover
+              cover={c.pubkey}
+              owner={c.owner}
+              closed={c.status === "closed"}
+              notice={
+                waiting
+                  ? "This period's market has no valid price yet. Ruky keeps trying. You can stop the cover at any time and get your unspent budget and hedge tokens back."
+                  : undefined
+              }
+            />
           </Slip>
           <div className="rounded-[8px] border border-ink-line px-5 py-4 font-mono text-[12px] leading-relaxed text-ink-soft">
             Owner <Acct addr={c.owner} />. Payouts go straight to this wallet. Ruky&apos;s keeper can only buy capped hedges with this budget; it cannot withdraw it.

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { verification, type OracleCheck } from "@/lib/server/queries";
 import { trustFacts, type TrustFacts } from "@/lib/server/chain";
 import { GIVE_UP_SECS, RESOLVE_RULES } from "@/lib/keeper/rules";
+import { resolvedFrom } from "@/lib/resolved-from";
 import { PRICE_CAP } from "@/lib/hedge/math";
 import { DEVNET_MUSDC, PM_AMM_PROGRAM_ID, PYTH_SOL_USD_FEED, RUKY_PROGRAM_ID } from "@/lib/solana/constants";
 import { Acct, Empty, PageHead, Stat, Tx, short, usd, usdc } from "@/components/ui";
@@ -89,9 +90,31 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
             <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
               {lead}
               <Td colSpan={5} className="!whitespace-normal text-error">
-                ✗ No Pyth sample passed the rules within {GIVE_UP_SECS / 60} min of expiry. Left unresolved, not guessed.
+                ✗ Waiting for a price: no Pyth sample passed the rules, and no Coinbase price was found yet. Ruky retries every minute and never guesses.
               </Td>
               <Td><Tx sig={m.initSig} label="init" /></Td>
+            </tr>
+          );
+        }
+        if (m.resolveSource === "coinbase_logged" || m.resolveSource === "coinbase_candle") {
+          const expected = m.resolvePrice != null ? (m.resolvePrice > m.strike ? "yes" : "no") : null;
+          return (
+            <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+              {lead}
+              <Td colSpan={4} className="!whitespace-normal">
+                No Pyth sample in the minute before expiry. Resolved from {resolvedFrom(m)}: {m.resolvePrice != null ? usd(m.resolvePrice, 4) : "-"}
+                {m.resolveTs ? ` at ${hms(m.resolveTs)}` : ""}.
+              </Td>
+              <Td>
+                {m.winningSide ? (
+                  <Check ok={expected ? m.winningSide === expected : null}>
+                    {m.winningSide.toUpperCase()} · {expected === "yes" ? ">" : "≤"} strike
+                  </Check>
+                ) : (
+                  "-"
+                )}
+              </Td>
+              <Td><Tx sig={m.resolveSig} label="resolve" /></Td>
             </tr>
           );
         }
@@ -130,7 +153,7 @@ function OracleTab({ rows }: { rows: OracleCheck[] }) {
 
 function stateOf(m: MarketRow | undefined, now: number): { label: string; tone: string } {
   if (!m) return { label: "open", tone: "" };
-  if (m.status === "unresolvable") return { label: "stuck · market unresolved", tone: "text-error" };
+  if (m.status === "unresolvable") return { label: "waiting for a price", tone: "text-error" };
   if (m.endTs > now) return { label: "active", tone: "text-violet" };
   if (m.status === "resolved" || m.status === "reclaimed") return { label: "resolved · claim pending", tone: "" };
   return { label: "expired · resolving", tone: "" };
@@ -212,7 +235,7 @@ const AREAS: Record<string, { label: string; next: string }> = {
   hedge: { label: "Hedge purchase", next: "Nothing is spent. A skipped hedge waits for the next period; a failed send retries on the next 10-second tick." },
   roll: { label: "Rollover", next: "The payout still settles on its own. The next hedge is bought on a later tick, or the send retries next tick." },
   price: { label: "Oracle read", next: "No sample this tick. A market resolves only from a sample published within 60 s before its expiry." },
-  resolve: { label: "Resolution", next: "The market stays unresolved. Covers holding it show “waiting on price”; owners can still stop them." },
+  resolve: { label: "Resolution", next: "The market waits for a price and Ruky retries every minute. Covers holding it show “waiting for a price”; owners can still stop them." },
   factory: { label: "Market creation", next: "A spending cap was hit. No new markets until it clears; the keeper checks again in about a minute." },
   breaker: { label: "Circuit breaker", next: "Three failed transactions in a row: the program is paused and the keeper stops. Buys and payouts wait until the admin key unpauses. Stopping a cover still works." },
   reclaim: { label: "Seed recovery", next: "Ruky's own market seed only. No user funds involved; retried next tick." },
@@ -451,7 +474,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
         />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Markets resolved" value={`${tt.marketsResolved} / ${tt.marketsCreated}`} />
-          <Stat label="Left unresolved" value={tt.marketsUnresolved} />
+          <Stat label="Waiting for a price" value={tt.marketsUnresolved} />
           <Stat label="User hedges" value={tt.userHedges} tone="violet" />
           <Stat label="Demo-book hedges" value={tt.demoHedges} />
           <Stat label="Protection bought" value={usdc(tt.protectionBought)} />
@@ -506,7 +529,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
         <div>
           <SectionHead eyebrow="When something fails" title="What happens to your cover." />
           <ul className="space-y-4 text-[15px] leading-relaxed text-ink-soft">
-            <li><span className="text-ink">No valid price.</span> If no Pyth sample passes the rules within {GIVE_UP_SECS / 60} minutes of expiry, the market stays unresolved. Ruky never guesses. The cover stops rolling and shows “waiting on price”. You can stop it and get your unspent budget back, but that period&apos;s hedge tokens can&apos;t be redeemed until the market is resolved.</li>
+            <li><span className="text-ink">No valid price.</span> If no Pyth sample passes the rules, Ruky uses a Coinbase sample it logged in that minute, then Coinbase&apos;s 1-minute candle, and labels the market with the source. If none exists {GIVE_UP_SECS / 60} minutes after expiry, the market shows “waiting for a price” and Ruky keeps retrying every minute. It never guesses. The cover waits too. You can stop it and get your unspent budget back; that period&apos;s hedge tokens redeem once the market resolves.</li>
             <li><span className="text-ink">No dispute process.</span> Neither Ruky nor pm-AMM has a dispute window or a permissionless fallback. pm-AMM&apos;s README lists admin-only resolution as a known limitation. What you get instead is this page: every price and check is published so a wrong resolution is visible.</li>
             <li><span className="text-ink">A hedge buy fails.</span> Nothing is spent. The keeper retries on the next 10-second tick, or skips the period if the hedge would cost more than the price cap or the budget has run out.</li>
             <li><span className="text-ink">A rollover fails.</span> The payout is settled on its own and the next hedge is bought on a later tick. Until then there is no hedge.</li>

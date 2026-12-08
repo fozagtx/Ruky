@@ -28,6 +28,7 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
       { label: "Ruky program", href: solscanAccount(RUKY_PROGRAM_ID.toBase58()), ext: true },
       { label: "pm-AMM program", href: solscanAccount(PM_AMM_PROGRAM_ID.toBase58()), ext: true },
       { label: "Pyth SOL/USD feed", href: solscanAccount(PYTH_SOL_USD_FEED.toBase58()), ext: true },
+      { label: "Source on GitHub", href: "https://github.com/fozagtx/Ruky", ext: true },
     ],
   },
 ];

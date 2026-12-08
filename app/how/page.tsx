@@ -14,7 +14,7 @@ const GUARDS = [
   ["Owner-only payouts", "The program sends winnings only to the owner's own mUSDC account. There is no other way out of the vault."],
   ["Stop any time", "Stop cover returns the unspent budget and any open hedge tokens to you, even while Ruky is paused."],
   ["Pause and breaker", "Three failed transactions in a row pause the program from the keeper key. Only the offline admin key can unpause."],
-  ["No guessing", "If no fresh, tight, Coinbase-consistent Pyth sample exists for the expiry minute, the market is left unresolved instead of guessed."],
+  ["No guessing", "If no fresh, tight, Coinbase-consistent Pyth sample exists for the expiry minute, Ruky uses Coinbase for that minute and labels the market with the source. With no price at all, the market waits and Ruky keeps retrying. It never guesses."],
 ];
 
 const fmt = (n: number) => n.toFixed(2);
