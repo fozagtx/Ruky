@@ -1,8 +1,11 @@
 "use client";
 /**
- * Devnet burner wallet, adapted from pm-AMM's burner-wallet example
+ * Devnet test ("burner") wallet, adapted from pm-AMM's burner-wallet example
  * (sparkfun-labs/pm-amm, examples/burner-wallet). Differences: it is created
  * lazily on "Open cover" (brand spec), not on page load, and it signs Ruky txs.
+ * Visitors can also connect their own wallet (lib/client/wallet.ts). Either way,
+ * test money comes from the pm-AMM faucet; when that is dry (it has a daily cap),
+ * Ruky's server sends backup test money from the builder wallet (topUp below).
  *
  * DEVNET ONLY: the secret key lives in localStorage.
  */
@@ -19,6 +22,7 @@ import {
 } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import bs58 from "bs58";
+import { fundWallet } from "@/app/actions";
 
 const STORAGE_KEY = "ruky-burner";
 const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
@@ -27,7 +31,7 @@ export const MINT = new PublicKey(
   config.collateralMint,
 );
 /** Enough SOL for the cover account + vault ATA rent and fees. */
-const MIN_SOL = 0.008;
+export const MIN_SOL = 0.008;
 
 export interface Balances {
   sol: number;
@@ -44,7 +48,7 @@ function loadBurner(): Keypair | null {
   }
 }
 
-async function getBalances(conn: Connection, owner: PublicKey): Promise<Balances> {
+export async function getBalances(conn: Connection, owner: PublicKey): Promise<Balances> {
   const [lamports, usdc] = await Promise.all([
     conn.getBalance(owner),
     conn
@@ -55,7 +59,7 @@ async function getBalances(conn: Connection, owner: PublicKey): Promise<Balances
   return { sol: lamports / LAMPORTS_PER_SOL, usdc };
 }
 
-async function fund(conn: Connection, owner: PublicKey): Promise<void> {
+async function faucet(conn: Connection, owner: PublicKey): Promise<void> {
   const res = await fetch(FAUCET_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -67,6 +71,46 @@ async function fund(conn: Connection, owner: PublicKey): Promise<void> {
 }
 
 export type BurnerStatus = "none" | "ready" | "funding" | "error";
+
+/** Thrown when a wallet can't be funded; the UI offers the demo instead. */
+export class NoTestMoney extends Error {
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Make sure `owner` (the test wallet or a connected one) holds `needUsdc` mUSDC and
+ * enough SOL for rent and fees: pm-AMM faucet first, then Ruky's backup test money.
+ */
+export async function topUp(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
+  const short = (x: Balances) => x.sol < MIN_SOL || x.usdc < needUsdc;
+  let b = await getBalances(conn, owner);
+  if (!short(b)) return b;
+  let faucetErr: string | null = null;
+  try {
+    await faucet(conn, owner);
+  } catch (e) {
+    faucetErr = (e as Error).message;
+  }
+  b = await getBalances(conn, owner);
+  if (short(b)) {
+    // pm-AMM faucet dry or not enough: Ruky sends backup test money.
+    const res = await fundWallet(owner.toBase58(), needUsdc).catch(() => ({ ok: false as const, error: "Ruky's server didn't answer." }));
+    b = await getBalances(conn, owner);
+    if (!res.ok && short(b)) {
+      const detail = [res.error, faucetErr ? `pm-AMM faucet: ${faucetErr}` : null].filter(Boolean).join(" ");
+      throw new NoTestMoney("No devnet test money right now.", detail);
+    }
+  }
+  window.dispatchEvent(new Event("ruky:balances"));
+  if (b.usdc < needUsdc) throw new NoTestMoney(`Your wallet has ${b.usdc.toFixed(2)} devnet mUSDC; this cover needs ${needUsdc.toFixed(2)}.`);
+  if (b.sol < MIN_SOL / 2) throw new NoTestMoney("Your wallet has no devnet SOL for fees right now.");
+  return b;
+}
 
 export function useBurnerWallet() {
   const conn = useMemo(() => new Connection(RPC, "confirmed"), []);
@@ -90,9 +134,21 @@ export function useBurnerWallet() {
 
   useEffect(() => {
     void refresh();
-    window.addEventListener("ruky:balances", refresh);
-    return () => window.removeEventListener("ruky:balances", refresh);
-  }, [refresh]);
+    // Another component may have just created the burner (e.g. Protect, seen from the navbar).
+    const onChange = () => {
+      if (!kp) {
+        const k = loadBurner();
+        if (k) {
+          setKp(k);
+          setStatus("ready");
+          return;
+        }
+      }
+      void refresh();
+    };
+    window.addEventListener("ruky:balances", onChange);
+    return () => window.removeEventListener("ruky:balances", onChange);
+  }, [refresh, kp]);
 
   /** Create (if needed) and fund the burner so it can pay `needUsdc` plus rent. */
   const ensure = useCallback(
@@ -102,24 +158,18 @@ export function useBurnerWallet() {
         k = Keypair.generate();
         localStorage.setItem(STORAGE_KEY, bs58.encode(k.secretKey));
         setKp(k);
+        window.dispatchEvent(new Event("ruky:balances"));
       }
       setError(null);
-      let b = await getBalances(conn, k.publicKey);
-      if (b.sol < MIN_SOL || b.usdc < needUsdc) {
-        setStatus("funding");
-        try {
-          await fund(conn, k.publicKey);
-        } catch (e) {
-          setStatus("error");
-          setError((e as Error).message);
-          throw e;
-        }
-        b = await getBalances(conn, k.publicKey);
+      setStatus("funding");
+      try {
+        setBalances(await topUp(conn, k.publicKey, needUsdc));
+      } catch (e) {
+        setStatus("error");
+        setError(e instanceof NoTestMoney ? (e.detail ?? e.message) : (e as Error).message);
+        throw e;
       }
-      setBalances(b);
       setStatus("ready");
-      if (b.usdc < needUsdc) throw new Error(`Burner has ${b.usdc.toFixed(2)} mUSDC; this cover needs ${needUsdc.toFixed(2)}.`);
-      if (b.sol < MIN_SOL / 2) throw new Error("Burner has no devnet SOL for fees; the faucet may be dry. Try again later.");
       return k;
     },
     [conn, kp],

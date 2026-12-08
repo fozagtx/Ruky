@@ -21,5 +21,6 @@ One always-on Render web service runs the site, the API and the keeper. Do not u
 - Settings in `lib/config.ts` are committed. Changing one means a redeploy.
 - The keeper and builder public keys are registered in the on-chain config by `scripts/init-devnet.ts`. New keypairs will not be authorized, so reuse the existing secrets.
 - Both wallets need devnet SOL for fees and mUSDC for seeding. The keeper tops the builder up from the faucet, which can be dry at times.
+- When the pm-AMM faucet is dry, the builder also sends visitors backup test money (limits in `lib/config.ts`, `testFunds`). It never goes below `builderReserveUsdc` / `builderReserveSol`, so keep the builder stocked above that or visitors see "backup test money is low". The no-wallet demo works either way.
 - Keep `numInstances: 1`. The keeper lease guards against two leaders during deploys.
 - Never commit `.env` or anything in `keys/`. Both are gitignored.

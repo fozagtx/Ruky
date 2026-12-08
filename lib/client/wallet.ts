@@ -1,0 +1,145 @@
+"use client";
+/**
+ * The wallet Ruky uses, in this order:
+ *  1. a wallet connected in this browser (Phantom, Solflare, Backpack… via Wallet Standard),
+ *  2. Phantom / Solflare connected from a plain mobile browser via deeplinks,
+ *  3. the in-browser test wallet.
+ * All get devnet test money the same way (topUp) and sign the same instructions.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { PublicKey, Transaction, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
+import { getBalances, topUp, useBurnerWallet, type Balances } from "./burner";
+import { DEEPLINK_WALLETS, startSign, type Resume } from "./deeplink";
+import { useWalletUi } from "./wallet-ui";
+
+export type WalletKind = "wallet" | "test";
+export type { Resume };
+
+const rejected = (e: unknown) => /reject|denied|cancel|declin/i.test(String((e as Error)?.message ?? e));
+
+export function useRukyWallet() {
+  const burner = useBurnerWallet();
+  const ext = useWallet();
+  const ui = useWalletUi();
+  const { conn } = burner;
+
+  const extPk = ext.connected ? ext.publicKey : null;
+  const dl = extPk ? null : ui.deeplink;
+  const dlKey = dl?.publicKey ?? null;
+  const dlPk = useMemo(() => (dlKey ? new PublicKey(dlKey) : null), [dlKey]);
+  /** The visitor's own wallet, however it is connected. */
+  const ownPk = extPk ?? dlPk;
+  const kind: WalletKind | null = ownPk ? "wallet" : burner.publicKey || ui.testChosen ? "test" : null;
+  const publicKey = ownPk ?? burner.publicKey;
+
+  const [ownBalances, setOwnBalances] = useState<Balances | null>(null);
+  const ownKey = ownPk?.toBase58() ?? null;
+  useEffect(() => {
+    setOwnBalances(null);
+    if (!ownKey) return;
+    const pk = new PublicKey(ownKey);
+    let alive = true;
+    const load = () => getBalances(conn, pk).then((b) => alive && setOwnBalances(b)).catch(() => {});
+    void load();
+    window.addEventListener("ruky:balances", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("ruky:balances", load);
+    };
+  }, [conn, ownKey]);
+
+  /** Fund the wallet in use with test money if it is short; returns its address. */
+  const ensure = useCallback(
+    async (needUsdc: number): Promise<PublicKey> => {
+      if (ownPk) {
+        await topUp(conn, ownPk, needUsdc);
+        return ownPk;
+      }
+      return (await burner.ensure(needUsdc)).publicKey;
+    },
+    [conn, ownPk, burner],
+  );
+
+  /** Can this browser sign for `owner` right now (own wallet or test wallet)? */
+  const canSign = useCallback(
+    (owner: string) => ownPk?.toBase58() === owner || burner.publicKey?.toBase58() === owner,
+    [ownPk, burner.publicKey],
+  );
+
+  /**
+   * Sign with whichever wallet is `owner` and send; waits for confirmation.
+   * With a deeplinked wallet the page leaves for the wallet app and `resume` finishes
+   * the job when it comes back (components/wallet-provider.tsx); the promise then
+   * only settles if the visitor returns without the wallet answering.
+   */
+  const send = useCallback(
+    async (ixs: TransactionInstruction[], owner: PublicKey, onSigned?: () => void, resume?: Resume): Promise<string> => {
+      if (burner.keypair && burner.keypair.publicKey.equals(owner) && !ownPk?.equals(owner)) return burner.send(burner.keypair, ixs);
+      if (!ownPk || !ownPk.equals(owner)) throw new Error("Connect the wallet that owns this cover.");
+
+      const latest = await conn.getLatestBlockhash("confirmed");
+      if (dl) {
+        if (!resume) throw new Error("This action can't be signed in the wallet app.");
+        startSign(dl, owner, ixs, latest, resume);
+        return new Promise<string>((_, reject) => {
+          const back = () => {
+            if (document.visibilityState !== "visible") return;
+            document.removeEventListener("visibilitychange", back);
+            setTimeout(() => reject(new Error(`No answer from ${DEEPLINK_WALLETS[dl.wallet].name}. Try again.`)), 4_000);
+          };
+          document.addEventListener("visibilitychange", back);
+        });
+      }
+
+      const { blockhash, lastValidBlockHeight } = latest;
+      const v0 = ext.wallet?.adapter.supportedTransactionVersions?.has(0) ?? false;
+      const tx = v0
+        ? new VersionedTransaction(new TransactionMessage({ payerKey: owner, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message())
+        : new Transaction({ feePayer: owner, blockhash, lastValidBlockHeight }).add(...ixs);
+      let sig: string;
+      try {
+        if (ext.signTransaction) {
+          // Sign in the wallet, send through Ruky's devnet RPC.
+          const signed = await ext.signTransaction(tx);
+          onSigned?.();
+          sig = await conn.sendRawTransaction(signed.serialize(), { preflightCommitment: "confirmed" });
+        } else {
+          sig = await ext.sendTransaction(tx, conn, { preflightCommitment: "confirmed" });
+          onSigned?.();
+        }
+      } catch (e) {
+        if (rejected(e)) throw new Error("You cancelled it in your wallet.");
+        throw e;
+      }
+      const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+      if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+      window.dispatchEvent(new Event("ruky:balances"));
+      return sig;
+    },
+    [conn, ext, ownPk, dl, burner],
+  );
+
+  return {
+    conn,
+    kind,
+    /** A wallet is in use (connected, or the test wallet was chosen). */
+    ready: kind !== null,
+    publicKey,
+    balances: ownPk ? ownBalances : burner.balances,
+    walletName: extPk ? (ext.wallet?.adapter.name ?? "Wallet") : dl ? DEEPLINK_WALLETS[dl.wallet].name : null,
+    walletIcon: extPk ? (ext.wallet?.adapter.icon ?? null) : null,
+    /** Signing leaves for the wallet app and comes back (plain mobile browser). */
+    viaApp: !!dl,
+    testPublicKey: burner.publicKey,
+    exportTestKey: burner.exportKey,
+    ensure,
+    send,
+    canSign,
+    disconnect: async () => {
+      if (dl) ui.forgetDeeplink();
+      else await ext.disconnect();
+    },
+    showWallet: ui.show,
+  };
+}

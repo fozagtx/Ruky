@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PM_AMM_PROGRAM_ID, PYTH_SOL_USD_FEED, RUKY_PROGRAM_ID } from "@/lib/solana/constants";
-import { Badge, solscanAccount } from "./ui";
+import { Badge, Pyth, solscanAccount } from "./ui";
 
 const COLS: { title: string; links: { label: string; href: string; ext?: boolean }[] }[] = [
   {
@@ -68,7 +68,7 @@ export function SiteFooter() {
       <div className="border-t border-ink-line">
         <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 font-mono text-[12px] text-ink-mute sm:px-10 lg:px-14">
           <span>Devnet only. mUSDC is test money. Protection is partial and not guaranteed.</span>
-          <span>Hedges on pm-AMM · settled from Pyth</span>
+          <span>Hedges on pm-AMM · settled from <Pyth /></span>
         </div>
       </div>
     </footer>

@@ -5,7 +5,7 @@ import { db, schema } from "@/lib/db/client";
 import { latestPrice, traction } from "@/lib/server/queries";
 import { PRICE_CAP, payoffSeries, plan } from "@/lib/hedge/math";
 import { PayoffChart } from "./payoff-chart";
-import { Acct, Slip, Sol, Tx, usd, usdc } from "./ui";
+import { Acct, Pyth, PythMark, Slip, Sol, Tx, usd, usdc } from "./ui";
 
 // Worked example from the brand spec: $1,000 SOL long at $56.00, hourly, 75% cover.
 const EX_POS = { side: "long" as const, size: 1_000, entry: 56, periodSecs: 3_600, coverPct: 0.75 };
@@ -38,10 +38,10 @@ function Tile({ route, meta, className = "", children }: { route: string; meta?:
 
 /* ---------- how it works ---------- */
 
-const STEPS: { n: string; t: string; d: string; tag: string }[] = [
+const STEPS: { n: string; t: ReactNode; d: string; tag: string }[] = [
   { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves a budget of mUSDC into a vault that only you can withdraw from." },
   { n: "02", t: "Ruky buys a hedge", tag: "every period", d: "A pm-AMM token that pays 1 mUSDC if SOL ends past your strike: NO for longs, YES for shorts." },
-  { n: "03", t: "Settled from Pyth", tag: "at expiry", d: "The logged Pyth SOL/USD price for that minute decides it. No valid price, no guess." },
+  { n: "03", t: <>Settled from <Pyth /></>, tag: "at expiry", d: "The logged Pyth SOL/USD price for that minute decides it. No valid price, no guess." },
   { n: "04", t: "Paid, then rolled", tag: "same tx", d: "Winnings go straight to your wallet, and the next hedge is bought in the same transaction." },
 ];
 
@@ -138,7 +138,15 @@ export async function Bento() {
         </Tile>
 
         {/* B: settlement */}
-        <Tile route="ruky/oracle" meta="Pyth SOL/USD" className="lg:col-span-2">
+        <Tile
+          route="ruky/oracle"
+          meta={
+            <span className="inline-flex items-center gap-1.5">
+              <PythMark className="h-[13px] w-auto text-ink" /> Pyth SOL/USD
+            </span>
+          }
+          className="lg:col-span-2"
+        >
           <p className="flex items-center gap-2 font-mono text-[13px] text-ink-soft">
             <span className="h-[7px] w-[7px] rounded-full bg-violet" /> <Sol mark="h-[11px] w-auto" /> now
           </p>
@@ -226,7 +234,7 @@ const FAQ: [string, string][] = [
   ["How much of my loss does it cover?", "You choose 25 to 100% of the loss at a reference stop 1.5 standard deviations away. The default is 75%. It is partial protection, not a guarantee: a move that stops just short of the strike isn't paid."],
   ["Who decides the price at expiry?", "Ruky reads the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no sample qualifies, the market stays unresolved instead of guessed."],
   ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
-  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Your wallet is a burner kept in this browser, created when you open your first cover."],
+  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Connect your own wallet set to devnet, or use a test wallet kept in this browser. If it has no test money, Ruky gets some for it when you open a cover."],
 ];
 
 export function Faq({ id = "faq" }: { id?: string }) {

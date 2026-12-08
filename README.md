@@ -4,6 +4,8 @@
 
 Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets and settled from the Pyth SOL/USD price. Runs on **Solana devnet** with test money (mUSDC).
 
+Just want to see how it works? Press **Try the demo** on the home page. It plays your exact cover period by period as a practice run: no money spent, nothing signed.
+
 > Protection is partial and not guaranteed. Devnet only.
 
 ---
@@ -11,7 +13,7 @@ Built on [pm-AMM](https://github.com/sparkfun-labs/pm-amm) prediction markets an
 ## How it works
 
 1. **You describe your perp.** Side (long or short), size and entry price. Pick how much of the downside to cover and how long each period lasts.
-2. **You sign once.** `open_cover` moves your budget into a vault owned by a program address (the Cover PDA). Nobody holds your keys.
+2. **You sign once** with your own wallet or a test wallet. `open_cover` moves your budget into a vault owned by a program address (the Cover PDA). Nobody holds your keys.
 3. **The keeper hedges every period.** It buys the opposite side on a pm-AMM market: "will SOL close above strike K at time T?" Long perps buy NO, short perps buy YES.
 4. **Resolution pays you.** At expiry the market resolves from the logged Pyth price. If your hedge won, `claim_and_roll` sends the payout straight to your wallet and buys the next period's hedge.
 5. **Stop any time.** `close_cover` returns the unspent budget and any open hedge tokens. It works even while the program is paused.
@@ -39,6 +41,7 @@ The keeper is a hot key. The program limits what it can do:
 - **One open hedge per cover.** Payouts go only to the owner's own token account.
 - **Circuit breaker.** After 3 failed keeper transactions in a row, the keeper calls `set_paused(true)` and stops. Only the admin key, kept offline, can unpause.
 - **Withdraw is never blocked.** `close_cover` works while paused.
+- **Backup test money is capped.** When the pm-AMM faucet is dry, the builder wallet funds a visitor's burner itself (devnet only): at most 150 mUSDC and 0.02 SOL per wallet per day, 2 wallets per visitor, 12 a day in total, and never below the reserve the keeper needs to seed markets. Limits are in `lib/config.ts` (`testFunds`). Each top-up is logged on `/live`.
 
 Known limits (also on `/how`):
 - An unhedged gap of about 30 to 60 seconds between one market's expiry and the next buy.
@@ -52,7 +55,7 @@ Known limits (also on `/how`):
 programs/ruky-cover   Anchor program (vault + CPI into pm-AMM)
 app/                  Next.js 14 pages, server actions, API routes
 lib/keeper/           Keeper: price logger, market factory, hedger, resolver, roller, demo book, reclaimer
-lib/hedge/            Hedge math and pm-AMM quoting (simulates the real tx before sending)
+lib/hedge/            Hedge math, pm-AMM quoting (simulates the real tx before sending), the no-wallet demo
 lib/solana/           Program clients, PDAs, Pyth decoding
 lib/db/               Drizzle schema (Neon Postgres)
 scripts/              Build, devnet init, end-to-end check
@@ -65,7 +68,7 @@ One Node process runs the site, the API and the keeper. The keeper starts from `
 
 | Route | What it shows |
 |---|---|
-| `/` | Protect: one input, live quote, open a cover with a burner wallet |
+| `/` | Protect: one input, live quote, open a cover with your wallet (or a test wallet), or try the demo (`/?demo=1`) |
 | `/c/[pubkey]` | One cover: periods, hedges, payouts, every tx on Solscan |
 | `/me` | Your covers |
 | `/live` | Live keeper log (server-sent events) and the simulated demo book |
@@ -100,7 +103,7 @@ pnpm db:push                # create tables
 pnpm dev                    # http://localhost:3000
 ```
 
-Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors get a burner wallet in the browser, funded from the pm-AMM devnet faucet.
+Set `KEEPER_ENABLED=true` to run the keeper inside the dev server. Visitors connect their own wallet or use a test wallet kept in this browser. Any Solana wallet works. On desktop, every Wallet Standard wallet (Phantom, Solflare, Backpack and most others) connects in the browser, and Coinbase Wallet and Trust Wallet are also picked up through their older injected providers. Android browsers add Mobile Wallet Adapter. In a phone browser with no wallet, like iPhone Safari, Connect → Phantom or Solflare opens the wallet app through its deeplinks; you approve there and come back connected, and signing works the same way (`lib/client/deeplink.ts`). Other wallet apps (Backpack, Trust, Coinbase Wallet, OKX, Bitget, or any other via a copied link) open Ruky in their own browser, where the wallet connects directly (`lib/client/wallet-apps.ts`). Ruky only asks a wallet to sign and sends to devnet itself, so the wallet's network setting doesn't matter. Either one is funded from the pm-AMM devnet faucet. That faucet has a daily cap; when it is dry, Ruky's server sends backup test money from the builder wallet (see the safety model). The demo needs neither.
 
 ### Environment
 
