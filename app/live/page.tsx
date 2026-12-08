@@ -1,6 +1,6 @@
 import { liveData } from "@/lib/server/queries";
 import { hedgeDelta, stdDev, type Side } from "@/lib/hedge/math";
-import { Acct, Badge, Empty, PageHead, Slip, Sol, Tx, usd, usdc } from "@/components/ui";
+import { Acct, Badge, Empty, PageHead, Pyth, Slip, Sol, Tx, usd, usdc } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +50,7 @@ export default async function LivePage() {
           <p className="flex items-center gap-2.5 font-mono text-[14px] text-ink-soft">
             <span className="h-[8px] w-[8px] rounded-full bg-violet" />
             <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{spot ? usd(spot) : "…"}</b>
-            {price ? <span>· Pyth, {new Date(price.publishTime * 1000).toISOString().slice(11, 19)} UTC</span> : null}
+            {price ? <span>· <Pyth />, {new Date(price.publishTime * 1000).toISOString().slice(11, 19)} UTC</span> : null}
           </p>
 
           {open.length === 0 ? (

@@ -1,0 +1,274 @@
+"use client";
+/** Connect a wallet, or see the one in use. Opened from the navbar pill and from "Open cover". */
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
+import { useRukyWallet } from "@/lib/client/wallet";
+import { useWalletUi } from "@/lib/client/wallet-ui";
+import { DEEPLINK_WALLETS, type DeeplinkWallet } from "@/lib/client/deeplink";
+import { WALLET_APPS } from "@/lib/client/wallet-apps";
+import { Acct, short } from "./ui";
+
+const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Wallet apps that connect from a plain mobile browser (iPhone Safari) through deeplinks. */
+const APP_WALLETS: DeeplinkWallet[] = ["phantom", "solflare"];
+/** Every other wallet app: open Ruky inside its own browser and connect there. */
+const OTHER_APPS = WALLET_APPS.filter((a) => !APP_WALLETS.some((w) => DEEPLINK_WALLETS[w].name === a.name));
+const INSTALL = [
+  { name: "Phantom", href: "https://phantom.com/download" },
+  { name: "Solflare", href: "https://solflare.com/download" },
+  { name: "Backpack", href: "https://backpack.app/downloads" },
+];
+
+export function WalletSheet({ error }: { error: string | null }) {
+  const ui = useWalletUi();
+  const ext = useWallet();
+  const w = useRukyWallet();
+  const [wantConnect, setWantConnect] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [env, setEnv] = useState<{ mobile: boolean } | null>(null);
+  const [leaving, setLeaving] = useState<DeeplinkWallet | null>(null);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    // iPadOS reports itself as a Mac; touch gives it away.
+    setEnv({ mobile: /iphone|ipad|ipod|android/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && ui.hide();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ui]);
+
+  // Close once the wallet picked here has connected.
+  useEffect(() => {
+    if (picked && ext.connected) ui.hide();
+  }, [picked, ext.connected, ui]);
+
+  const connectView = wantConnect || !w.ready;
+  // Injected wallets (desktop extensions, or a wallet's in-app browser) connect right here.
+  const installed = ext.wallets.filter((x) => x.readyState === WalletReadyState.Installed);
+  // Android's Mobile Wallet Adapter.
+  const loadable = ext.wallets.filter((x) => x.readyState === WalletReadyState.Loadable);
+  const detected = installed.length || !env?.mobile ? [...installed, ...loadable] : loadable;
+  const appButtons = !installed.length && env?.mobile;
+
+  function pick(name: string) {
+    setPicked(name);
+    // Selecting a wallet connects it (autoConnect); re-selecting the same one needs an explicit connect.
+    if (ext.wallet?.adapter.name === name) void ext.connect().catch(() => {});
+    else ext.select(name as Parameters<typeof ext.select>[0]);
+  }
+
+  function pickApp(wallet: DeeplinkWallet) {
+    setLeaving(wallet);
+    ui.connectDeeplink(wallet);
+  }
+
+  function copyLink() {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => setCopied("yes"))
+      .catch(() => setCopied("failed"));
+  }
+
+  function pickTest() {
+    if (ext.connected) void ext.disconnect();
+    if (ui.deeplink) ui.forgetDeeplink();
+    ui.chooseTest();
+    ui.hide();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Wallet">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/30 backdrop-blur-[3px]" onClick={ui.hide} />
+      <div className="relative flex h-full w-full max-w-[440px] flex-col border-l border-ink bg-cream">
+        <header className="flex items-center justify-between bg-ink px-6 py-3 font-mono text-[13px] text-cream">
+          <span>ruky/wallet</span>
+          <button type="button" className="underline underline-offset-4" onClick={ui.hide}>
+            Close
+          </button>
+        </header>
+
+        <div data-lenis-prevent className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+          {connectView ? (
+            <>
+              <div>
+                <p className="text-[26px] leading-tight">Connect a wallet</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">Your wallet signs your cover and receives the payouts.</p>
+              </div>
+
+              {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
+
+              {appButtons ? (
+                <div className="space-y-2">
+                  {APP_WALLETS.map((wl) => (
+                    <button
+                      key={wl}
+                      type="button"
+                      disabled={!!leaving}
+                      onClick={() => pickApp(wl)}
+                      className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
+                    >
+                      <span>{DEEPLINK_WALLETS[wl].name}</span>
+                      <span className="text-[12px] text-cream/70">{leaving === wl ? "Opening…" : "opens the app →"}</span>
+                    </button>
+                  ))}
+                  <p className="pt-1 font-mono text-[12px] leading-relaxed text-ink-mute">
+                    Your wallet app opens, you approve, and it brings you back here connected.
+                  </p>
+                </div>
+              ) : null}
+
+              {appButtons ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="font-mono text-[13px] text-ink">Another wallet app?</p>
+                    <p className="mt-1 text-[14px] leading-relaxed text-ink-soft">
+                      Ruky opens inside the app&apos;s own browser. Tap Connect there and pick your wallet.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {OTHER_APPS.map((a) => (
+                      <a key={a.name} href={a.href(window.location.href)} className="chip">
+                        {a.name} ↗
+                      </a>
+                    ))}
+                  </div>
+                  <p className="text-[14px] leading-relaxed text-ink-soft">
+                    Any other Solana wallet:{" "}
+                    <button type="button" className="link" onClick={copyLink}>
+                      {copied === "yes" ? "link copied" : "copy this page's link"}
+                    </button>{" "}
+                    and open it in the wallet&apos;s browser.
+                  </p>
+                  {copied === "failed" ? <p className="break-all font-mono text-[12px] text-ink">{window.location.href}</p> : null}
+                </div>
+              ) : null}
+
+              {detected.length ? (
+                <div className="space-y-2">
+                  {detected.map((x) => {
+                    const busy = picked === x.adapter.name && ext.connecting;
+                    return (
+                      <button
+                        key={x.adapter.name}
+                        type="button"
+                        disabled={ext.connecting}
+                        onClick={() => pick(x.adapter.name)}
+                        className="flex w-full items-center gap-3 rounded-[8px] border border-ink-line bg-white/50 px-4 py-3 text-left transition-colors hover:border-ink disabled:opacity-60"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={x.adapter.icon} alt="" width={28} height={28} className="h-7 w-7 rounded-[6px]" />
+                        <span className="flex-1 font-mono text-[15px] text-ink">{x.adapter.name}</span>
+                        <span className="font-mono text-[12px] text-ink-mute">{busy ? "Connecting…" : "Detected"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : !appButtons ? (
+                <div className="space-y-3">
+                  <p className="text-[15px] leading-relaxed text-ink-soft">
+                    No Solana wallet found in this browser. Any wallet works: install one (or turn on its extension), then reload this page.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {INSTALL.map((o) => (
+                      <a key={o.name} href={o.href} target="_blank" rel="noreferrer" className="chip">
+                        {o.name} ↗
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex items-center gap-3 font-mono text-[12px] text-ink-mute">
+                <span className="dotted flex-1" />
+                or
+                <span className="dotted flex-1" />
+              </div>
+
+              <button
+                type="button"
+                onClick={pickTest}
+                className="w-full rounded-[8px] border border-ink px-4 py-3 text-left transition-colors hover:bg-ink hover:text-cream"
+              >
+                <span className="block font-mono text-[15px]">Use a test wallet</span>
+                <span className="mt-0.5 block font-mono text-[12px] opacity-70">
+                  {w.testPublicKey ? `Yours: ${short(w.testPublicKey.toBase58())} · kept in this browser` : "Nothing to install. Kept in this browser."}
+                </span>
+              </button>
+
+              {wantConnect && w.ready ? (
+                <button type="button" className="link text-[13px]" onClick={() => setWantConnect(false)}>
+                  ← Back
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                {w.walletIcon ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={w.walletIcon} alt="" width={32} height={32} className="h-8 w-8 rounded-[6px]" />
+                ) : null}
+                <div>
+                  <p className="text-[24px] leading-tight">{w.kind === "wallet" ? w.walletName : "Test wallet"}</p>
+                  <p className="font-mono text-[12px] text-ink-soft">{w.kind === "wallet" ? "Connected" : "Kept in this browser"}</p>
+                </div>
+              </div>
+
+              <div className="rounded-[8px] border border-ink-line bg-white/50 px-4 py-3 font-mono text-[13px] leading-relaxed">
+                {w.publicKey ? (
+                  <>
+                    <p className="break-all text-ink">{w.publicKey.toBase58()}</p>
+                    <p className="mt-1">
+                      <Acct addr={w.publicKey.toBase58()} label="View on Solscan" />
+                    </p>
+                    <p className="mt-2 text-ink-soft">
+                      {w.balances ? `${fmt2(w.balances.usdc)} mUSDC · ${w.balances.sol.toFixed(4)} SOL (devnet)` : "…"}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-ink-soft">Created when you open your first cover.</p>
+                )}
+              </div>
+
+              {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
+
+              <div className="space-y-2">
+                <Link href="/me" onClick={ui.hide} className="btn-ink h-[52px] w-full text-[15px]">
+                  My covers
+                </Link>
+                {w.kind === "wallet" ? (
+                  <button
+                    type="button"
+                    className="flex h-[52px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] hover:bg-ink hover:text-cream"
+                    onClick={() => {
+                      void w.disconnect();
+                      ui.hide();
+                    }}
+                  >
+                    Disconnect
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="flex h-[52px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] hover:bg-ink hover:text-cream"
+                    onClick={() => setWantConnect(true)}
+                  >
+                    Connect your own wallet
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
+            Ruky runs on Solana devnet with test money only. If your wallet has no test money, Ruky gets some for it when you open a cover.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
