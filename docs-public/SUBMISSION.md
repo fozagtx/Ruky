@@ -1,6 +1,6 @@
 # Ruky: submission answers
 
-Copy each answer into the form field with the same name. Numbers are from https://ruky-cf9c.onrender.com/api/proof at 13:25 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
+Copy each answer into the form field with the same name. Numbers are from https://rukytrade.xyz/api/proof at 13:25 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
 
 ## Project name
 
@@ -16,10 +16,11 @@ Main track, plus the PREDICT bounty: "Best use of the pm-AMM".
 
 ## Links
 
-- Live app (Solana devnet): https://ruky-cf9c.onrender.com
-- Try it in a minute: https://ruky-cf9c.onrender.com/try
-- Proof, counted from the chain: https://ruky-cf9c.onrender.com/proof
+- Live app (Solana devnet): https://rukytrade.xyz
+- Try it in a minute: https://rukytrade.xyz/try
+- Proof, counted from the chain: https://rukytrade.xyz/proof
 - Code: https://github.com/fozagtx/Ruky
+- Same app on its first address (also works): https://ruky-cf9c.onrender.com
 - Demo video: (paste the video link here)
 
 ## The problem
@@ -58,11 +59,11 @@ Renewing cover every period costs a fraction of a cent. Settlement and the payou
 
 ## Proof it works (devnet)
 
-- First live crash cover: a test wallet insured $1,000 of SOL at $59.89. Ruky created `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. Cover: https://ruky-cf9c.onrender.com/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe
+- First live crash cover: a test wallet insured $1,000 of SOL at $59.89. Ruky created `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. Cover: https://rukytrade.xyz/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe
 - Markets created: 77. Resolved from Pyth: 73.
 - Ruky's own wallets: 64 swaps, 98.19 mUSDC volume, 1.96 mUSDC fees. The demo book behind them is a simulated perp hedged with real devnet swaps, and it is labeled SIMULATED in the app.
 - Other wallets: 5 wallets, 5 covers opened, 5 swaps, 6.98 mUSDC volume. These include test wallets we created on /try while testing.
-- Latest paid hedge: bought for 3.04 mUSDC, paid 9.00 mUSDC, settled 11 seconds after the end from Pyth $59.887. https://ruky-cf9c.onrender.com/proof
+- Latest paid hedge: bought for 3.04 mUSDC, paid 9.00 mUSDC, settled 11 seconds after the end from Pyth $59.887. https://rukytrade.xyz/proof
 
 ## How it is built
 

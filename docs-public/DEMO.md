@@ -1,10 +1,10 @@
 # Ruky demo
 
-Everything runs on Solana devnet with test money. Live app: https://ruky-cf9c.onrender.com
+Everything runs on Solana devnet with test money. Live app: https://rukytrade.xyz
 
 ## Before recording
 
-1. `curl https://ruky-cf9c.onrender.com/api/health`: `status` is `ok`. If not, `problems` says why.
+1. `curl https://rukytrade.xyz/api/health`: `status` is `ok`. If not, `problems` says why.
 2. `pnpm demo:arm` (with `DEMO_WALLET` set to Ruky's test wallet keypair): if no cover settles within the hour, it opens a 1-hour cover, so there is always a live cover and a settlement coming.
 3. Open a fresh private browser window.
 
