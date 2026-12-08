@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CandlestickChart, Layers, Menu, PlayCircle, Shield, ShieldCheck, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
+import { Layers, Menu, Shield, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { Badge, short } from "./ui";
 
@@ -19,19 +19,16 @@ interface Item {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Other pages that belong to this item, so it shows as active there too. */
+  also?: string[];
 }
 
-const LEFT: Item[] = [
-  { label: "Protect", href: "/", icon: Shield },
-  { label: "My covers", href: "/me", icon: Wallet },
-  { label: "Live", href: "/live", icon: Activity },
-  { label: "Back a batch", href: "/underwrite", icon: Layers },
-  { label: "Demo", href: "/try", icon: PlayCircle },
-];
-const RIGHT: Item[] = [
-  { label: "Markets", href: "/markets", icon: CandlestickChart },
-  { label: "Proof", href: "/proof", icon: TrendingUp },
-  { label: "Verify", href: "/verify", icon: ShieldCheck },
+/** Four places: buy cover, see your covers, earn by backing covers, check it all on-chain. */
+const ITEMS: Item[] = [
+  { label: "Protect", href: "/", icon: Shield, also: ["/try"] },
+  { label: "My covers", href: "/me", icon: Wallet, also: ["/c/"] },
+  { label: "Earn", href: "/underwrite", icon: Layers },
+  { label: "Proof", href: "/proof", icon: TrendingUp, also: ["/live", "/markets", "/verify"] },
 ];
 
 const CREAM = "#F2ECE0";
@@ -43,13 +40,13 @@ const Edge = ({ d }: { d: [string, string] }) => (
   </>
 );
 
-function isActive(path: string, href: string) {
-  if (href.includes("?")) return false;
-  return href === "/" ? path === "/" : path.startsWith(href);
+function isActive(path: string, item: Item) {
+  const hit = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  return hit(item.href) || (item.also ?? []).some(hit);
 }
 
 function NavLink({ item, path }: { item: Item; path: string }) {
-  const on = isActive(path, item.href);
+  const on = isActive(path, item);
   const Icon = item.icon;
   return (
     <Link
@@ -145,8 +142,8 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
               <span className="lg:hidden">
                 <Logo />
               </span>
-              <nav className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7" aria-label="Primary">
-                {[...LEFT, ...RIGHT].map((i) => (
+              <nav className="hidden shrink-0 items-center gap-7 lg:flex xl:gap-9" aria-label="Primary">
+                {ITEMS.map((i) => (
                   <NavLink key={i.href} item={i} path={path} />
                 ))}
               </nav>
@@ -198,8 +195,8 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
           >
             <div className="bg-ink px-4 py-2.5 font-mono text-[12px] text-cream">ruky/menu</div>
             <nav className="flex flex-col p-2" aria-label="Mobile">
-              {[...LEFT, ...RIGHT].map((i) => {
-                const on = isActive(path, i.href);
+              {ITEMS.map((i) => {
+                const on = isActive(path, i);
                 const Icon = i.icon;
                 return (
                   <Link

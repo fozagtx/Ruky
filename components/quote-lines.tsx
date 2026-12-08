@@ -25,6 +25,12 @@ export function QuoteLines({
     ["Worst loss this period without cover", v(quote?.worstUnhedged)],
     ["With cover", v(quote?.worstHedged)],
     ["Cost per period", v(quote?.premium)],
+    // What the pm-AMM charges per hedge token (fee and slippage included) next to the fair
+    // price from the Pyth price and volatility, so an expensive hedge is visible.
+    [
+      "Token price, pm-AMM vs fair",
+      quote && quote.tokens > 0 ? `${(quote.premium / quote.tokens).toFixed(3)} vs ${quote.tokenPrice.toFixed(3)}` : "…",
+    ],
   ];
   return (
     <div className="font-mono text-[14px] leading-[1.6]">

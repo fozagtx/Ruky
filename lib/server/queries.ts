@@ -63,7 +63,31 @@ export async function healthFacts() {
 }
 
 export async function coversByOwner(owner: string) {
-  return db.query.covers.findMany({ where: eq(schema.covers.owner, owner), orderBy: desc(schema.covers.createdAt) });
+  const covers = await db.query.covers.findMany({ where: eq(schema.covers.owner, owner), orderBy: desc(schema.covers.createdAt) });
+  if (!covers.length) return [];
+  // What each cover cost and what it paid back, hedge by hedge (raw mUSDC, 6 dp).
+  const sums = await db
+    .select({
+      cover: schema.hedges.cover,
+      hedges: count(),
+      won: sum(dsql<number>`case when ${schema.hedges.status} = 'won' then 1 else 0 end`),
+      premium: sum(schema.hedges.premium),
+      payout: sum(schema.hedges.payout),
+    })
+    .from(schema.hedges)
+    .where(inArray(schema.hedges.cover, covers.map((c) => c.pubkey)))
+    .groupBy(schema.hedges.cover);
+  const by = new Map(sums.map((r) => [r.cover, r]));
+  return covers.map((c) => {
+    const r = by.get(c.pubkey);
+    return {
+      ...c,
+      hedgeCount: r?.hedges ?? 0,
+      hedgesWon: Number(r?.won ?? 0),
+      premiumPaid: BigInt(r?.premium ?? 0),
+      paidOut: BigInt(r?.payout ?? 0),
+    };
+  });
 }
 
 export async function coverDetail(pubkey: string) {

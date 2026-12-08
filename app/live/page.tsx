@@ -1,8 +1,8 @@
+import Link from "next/link";
 import { liveData } from "@/lib/server/queries";
 import { hedgeDelta, stdDev, type Side } from "@/lib/hedge/math";
 import { Acct, Badge, Empty, PageHead, Pyth, Slip, Sol, Tx, usd, usdc } from "@/components/ui";
 import { LiveRefresh } from "@/components/live-refresh";
-import { PriceChart } from "@/components/price-chart";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export default async function LivePage() {
         <Badge tone="violet">SIMULATED</Badge>
       </div>
       <PageHead
-        eyebrow="Live"
+        eyebrow={<><Link className="link" href="/proof">Proof</Link> · Live demo book</>}
         title="Paper perps, real hedges"
         sub="Ruky runs one simulated $1,000 SOL long and one short each period, priced from Pyth. The perps are paper; every hedge is a real pm-AMM swap on devnet, settled from the logged price."
       />
@@ -53,8 +53,6 @@ export default async function LivePage() {
             <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{spot ? usd(spot) : "…"}</b>
             {price ? <span>· <Pyth />, {new Date(price.publishTime * 1000).toISOString().slice(11, 19)} UTC</span> : null}
           </p>
-
-          <PriceChart initialHours={6} />
 
           {open.length === 0 ? (
             <Empty>The demo book opens its next pair at the start of a period.</Empty>

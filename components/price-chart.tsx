@@ -15,7 +15,18 @@ const hhmm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
 const axisTick = { fontFamily: "var(--font-mono)", fontSize: 11, fill: "#15130FB3" };
 
 /** SOL/USD over time from the Pyth prices the keeper logs every 10 s, with open markets' strikes. */
-export function PriceChart({ initialHours = 6 }: { initialHours?: (typeof RANGES)[number] }) {
+export function PriceChart({
+  initialHours = 6,
+  strike = null,
+  strikeLabel,
+  showMarkets = true,
+}: {
+  initialHours?: (typeof RANGES)[number];
+  /** A strike to draw in place of (or beside) the open markets' strikes, e.g. the quote's. */
+  strike?: number | null;
+  strikeLabel?: string;
+  showMarkets?: boolean;
+}) {
   const [hours, setHours] = useState<number>(initialHours);
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
@@ -45,8 +56,11 @@ export function PriceChart({ initialHours = 6 }: { initialHours?: (typeof RANGES
   const last = pts.length ? pts[pts.length - 1] : null;
   const first = pts.length ? pts[0] : null;
   const change = last && first ? last.p - first.p : null;
-  const strikes = (data?.markets ?? []).filter((m, i, a) => a.findIndex((x) => x.strike === m.strike) === i);
-  const ps = pts.map((x) => x.p).concat(strikes.map((m) => m.strike));
+  const strikes = showMarkets ? (data?.markets ?? []).filter((m, i, a) => a.findIndex((x) => x.strike === m.strike) === i) : [];
+  const ps = pts
+    .map((x) => x.p)
+    .concat(strikes.map((m) => m.strike))
+    .concat(strike ? [strike] : []);
   const lo = ps.length ? Math.min(...ps) : 0;
   const hi = ps.length ? Math.max(...ps) : 1;
   const pad = Math.max((hi - lo) * 0.08, 0.05);
@@ -101,6 +115,15 @@ export function PriceChart({ initialHours = 6 }: { initialHours?: (typeof RANGES
                   label={{ value: `${usd(m.strike)} @ ${hhmm(m.endTs)}`, position: "insideTopLeft", fill: "#5B47E0", fontFamily: "var(--font-mono)", fontSize: 10 }}
                 />
               ))}
+              {strike ? (
+                <ReferenceLine
+                  y={strike}
+                  stroke="#5B47E0"
+                  strokeWidth={1.5}
+                  strokeDasharray="6 3"
+                  label={{ value: strikeLabel ?? usd(strike), position: "insideBottomLeft", fill: "#5B47E0", fontFamily: "var(--font-mono)", fontSize: 11 }}
+                />
+              ) : null}
               <Tooltip
                 formatter={(v) => [usd(Number(v)), "SOL"]}
                 labelFormatter={(t) => `${hhmm(Number(t))} GMT`}
@@ -113,7 +136,7 @@ export function PriceChart({ initialHours = 6 }: { initialHours?: (typeof RANGES
       </div>
       <p className="mt-3 font-mono text-[12px] text-ink-soft">
         Real Pyth prices that Ruky logs every 10 s and uses to settle markets. Times in GMT.
-        {strikes.length ? " Dashed lines: strikes of the markets open now." : ""}
+        {strike ? " Dashed line: where this hedge starts to pay." : strikes.length ? " Dashed lines: strikes of the markets open now." : ""}
       </p>
     </div>
   );

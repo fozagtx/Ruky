@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney } from "@/lib/client/burner";
@@ -11,6 +12,7 @@ import { nextPeriodEnd } from "@/lib/keeper/schedule";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
 import { DemoRun } from "./demo-run";
 import { QuoteLines } from "./quote-lines";
+import { PriceChart } from "./price-chart";
 import { Pyth, Slip, Sol, usd } from "./ui";
 
 type Side = "long" | "short";
@@ -191,7 +193,8 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           <span className="k-block whitespace-nowrap">{k ? usd(k) : "$…"}</span>
         </h1>
         <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-ink-soft sm:text-[21px]">
-          Sign once. Ruky buys a hedge {every} for {span}, pays you when one wins, and rolls the next.
+          Your perp is a bet on SOL. Ruky hedges the move that would hurt it. Sign once: it buys a hedge {every} for {span}, pays you
+          when one wins, and rolls the next.
         </p>
         <p className="mt-6 flex items-center gap-2.5 font-mono text-[14px] text-ink-soft">
           <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
@@ -200,6 +203,20 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{livePrice ? usd(livePrice) : "…"}</b>
           {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
         </p>
+        <p className="mt-3 font-mono text-[14px]">
+          <Link className="link" href="/try">
+            New here? Try it in 3 steps with test money →
+          </Link>
+        </p>
+      </div>
+
+      <div className="min-w-0 [grid-area:chart]">
+        <PriceChart
+          initialHours={6}
+          showMarkets={false}
+          strike={k ?? null}
+          strikeLabel={k ? `pays ${s.side === "long" ? "at or below" : "above"} ${usd(k)}` : undefined}
+        />
       </div>
 
       <div className="min-w-0 [grid-area:input]">{renderInput()}</div>

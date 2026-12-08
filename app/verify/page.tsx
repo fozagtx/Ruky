@@ -473,7 +473,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: { tab
     <div className="space-y-24 lg:space-y-28">
       <div>
         <PageHead
-          eyebrow="Verify"
+          eyebrow={<><Link className="link" href="/proof">Proof</Link> · Every step checked</>}
           title="Check every step Ruky takes with your budget."
           sub="Each market, hedge, price and payout below links to its Solana devnet transaction. The tables show the latest 50; Markets lists every one. The Ruky program guards your budget. Market outcomes are set by Ruky's key from Pyth, or from Coinbase when no Pyth sample passes, so each one is re-checked here with the keeper's own rules."
         />

@@ -9,7 +9,7 @@ import { BackerPositions } from "@/components/underwrite/positions";
 import { RiskBox } from "@/components/underwrite/risk-box";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Back a batch · Ruky" };
+export const metadata = { title: "Earn · Ruky" };
 
 export default async function UnderwritePage() {
   const now = Math.floor(Date.now() / 1000);
@@ -24,9 +24,9 @@ export default async function UnderwritePage() {
     <div className="space-y-14">
       <Refresh />
       <PageHead
-        eyebrow="Back a batch"
-        title="Back a batch"
-        sub="Covers buy protection. You can be the one who sells it. Every batch settles from Pyth at its end time."
+        eyebrow="Earn"
+        title="Sell the cover, earn the premium"
+        sub="Every hour, covers buy protection against a sharp SOL move. Back a batch to be the seller: you earn the premium when SOL stays put, and you pay out when it doesn't. Every batch settles from Pyth at its end time."
       />
 
       {live ? (

@@ -4,6 +4,7 @@ import { config } from "@/lib/config";
 import { failures, fundedFacts, headlinePayout, isInternal, lastTxs, proofTotals, type ProofSide } from "@/lib/proof/queries";
 import { Acct, Empty, PageHead, Tx, short, usdc } from "@/components/ui";
 import { ProofHeadline } from "@/components/proof-headline";
+import { PriceChart } from "@/components/price-chart";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Proof · Ruky" };
@@ -20,6 +21,13 @@ const ROWS: [string, (s: ProofSide) => ReactNode][] = [
   ["Covers opened", (s) => s.coversOpened],
   ["Payouts to cover owners", (s) => `${s.payouts} · ${usdc(s.paidOut)} mUSDC`],
   ["Creator-fee payouts to backers (off-chain)", (s) => `${s.rebates} · ${usdc(s.rebatesPaid)} mUSDC`],
+];
+
+/** The detail pages behind this one. They stay at their own links; the menu only shows Proof. */
+const PAGES: [string, string, string][] = [
+  ["/live", "Live demo book", "A SIMULATED $1,000 SOL long and short every hour. The perps are paper; each hedge is a real pm-AMM swap."],
+  ["/markets", "Every market", "Each pm-AMM market Ruky made: strike, expiry, seed, result and the price it settled from."],
+  ["/verify", "Every step checked", "Each market, hedge, price and payout with its transaction, and each settlement re-checked against Pyth and Coinbase."],
 ];
 
 export default async function ProofPage() {
@@ -40,6 +48,19 @@ export default async function ProofPage() {
       />
 
       {head ? <ProofHeadline head={head} /> : null}
+
+      <section className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <PriceChart initialHours={6} />
+        <div className="space-y-3">
+          <p className="label">Check it yourself</p>
+          {PAGES.map(([href, title, text]) => (
+            <Link key={href} href={href} className="block rounded-[8px] border border-ink-line bg-cream px-5 py-4 transition-colors hover:border-ink">
+              <p className="text-[19px] leading-tight">{title} →</p>
+              <p className="mt-1 font-mono text-[13px] leading-relaxed text-ink-soft">{text}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section>
         <div className="overflow-x-auto rounded-[8px] border border-ink-line bg-cream">
