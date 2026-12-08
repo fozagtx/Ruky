@@ -1,6 +1,7 @@
 import { marketsList } from "@/lib/server/queries";
 import { Acct, Empty, PageHead, Tx, usd, usdc } from "@/components/ui";
 import { resolvedFrom } from "@/lib/resolved-from";
+import { PriceChart } from "@/components/price-chart";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,9 @@ export default async function MarketsPage() {
         title="Every pm-AMM market Ruky made"
         sub="Each one asks whether SOL closes above a strike at a set minute. Ruky seeds it, hedges into it, and resolves it from the logged Pyth price. If no Pyth price exists for that minute, it uses Coinbase and says so. YES wins only if the price is strictly above the strike."
       />
+      <div className="mb-10">
+        <PriceChart initialHours={6} />
+      </div>
       {markets.length === 0 ? (
         <Empty>No markets yet. The keeper creates one when a cover needs a hedge.</Empty>
       ) : (

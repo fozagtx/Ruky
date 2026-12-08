@@ -243,3 +243,30 @@ export async function verification() {
     },
   };
 }
+
+/* ---------- price chart ---------- */
+
+export const CHART_HOURS = [1, 6, 24] as const;
+
+/**
+ * Logged Pyth SOL/USD prices for the last `hours`, one point per bucket (the last
+ * sample in it), so the chart stays near 360 points; plus open markets' strikes.
+ */
+export async function priceHistory(hours: number) {
+  const nowSecs = Math.floor(Date.now() / 1000);
+  const since = nowSecs - hours * 3_600;
+  // A literal, not a bind parameter: DISTINCT ON must match ORDER BY exactly.
+  const bucket = dsql.raw(String(Math.max(10, Math.round((hours * 3_600) / 360))));
+  const rows = await db.execute<{ t: number; p: number }>(dsql`
+    select distinct on (publish_time / ${bucket}) publish_time as t, price as p
+    from price_samples
+    where asset = 'SOL' and source = 'pyth' and publish_time >= ${since}
+    order by publish_time / ${bucket}, publish_time desc`);
+  const markets = await db.query.markets.findMany({
+    where: and(eq(schema.markets.status, "live"), gte(schema.markets.endTs, nowSecs)),
+    columns: { pubkey: true, name: true, strike: true, endTs: true },
+    orderBy: schema.markets.endTs,
+    limit: 12,
+  });
+  return { points: Array.from(rows, (r) => ({ t: Number(r.t), p: Number(r.p) })), markets };
+}
