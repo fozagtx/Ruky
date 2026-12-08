@@ -1,5 +1,5 @@
 import { Protect } from "@/components/protect";
-import { Bento, CtaBand, Faq, HowItWorks } from "@/components/landing";
+import { Bento, BuiltOn, CtaBand, Faq, HowItWorks } from "@/components/landing";
 import { latestPrice } from "@/lib/server/queries";
 import { getQuote } from "./actions";
 
@@ -14,6 +14,7 @@ export default async function Home() {
     <div className="space-y-28 lg:space-y-36">
       <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
       <HowItWorks />
+      <BuiltOn />
       <Bento />
       <Faq />
       <CtaBand />
