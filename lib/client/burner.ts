@@ -5,8 +5,8 @@
  * lazily on "Open cover" (brand spec), not on page load, and it signs Ruky txs.
  * Visitors can also connect their own wallet (lib/client/wallet.ts). Either way,
  * Ruky's server sends test money from the builder wallet (topUp below) as soon as the
- * visitor is signed in (components/welcome-funds.tsx). The pm-AMM devnet faucet is only
- * a fallback: it is currently switched off on their side.
+ * visitor is signed in (components/welcome-funds.tsx). The pm-AMM devnet faucet is not used:
+ * it is switched off on their side and its answers can't be read from a browser.
  *
  * DEVNET ONLY: the secret key lives in localStorage.
  */
@@ -24,9 +24,9 @@ import {
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import bs58 from "bs58";
 import { fundWallet } from "@/app/actions";
+import { sendSigned } from "@/lib/client/send";
 
 const STORAGE_KEY = "ruky-burner";
-const FAUCET_URL = "https://pm-amm-devnet.vercel.app/api/faucet";
 export const RPC = config.rpcUrl;
 export const MINT = new PublicKey(
   config.collateralMint,
@@ -61,19 +61,6 @@ export async function getBalances(conn: Connection, owner: PublicKey): Promise<B
   return { sol: lamports / LAMPORTS_PER_SOL, usdc };
 }
 
-/** The pm-AMM faucet, as a fallback. It can hang or be switched off, so it never holds the visitor up for long. */
-async function faucet(conn: Connection, owner: PublicKey): Promise<void> {
-  const res = await fetch(FAUCET_URL, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ wallet: owner.toBase58(), role: "player" }),
-    signal: AbortSignal.timeout(6_000),
-  });
-  const body = (await res.json().catch(() => ({}))) as { signature?: string; error?: string };
-  if (!res.ok) throw new Error(body.error ?? `faucet ${res.status}`);
-  if (body.signature) await conn.confirmTransaction(body.signature, "confirmed");
-}
-
 export type BurnerStatus = "none" | "ready" | "funding" | "error";
 
 /** Thrown when a wallet can't be funded; the UI offers the demo instead. */
@@ -89,10 +76,26 @@ export class NoTestMoney extends Error {
 /** One top-up per wallet at a time: the welcome top-up and a click on "Open cover" never both ask the server. */
 const inflight = new Map<string, Promise<unknown>>();
 
+/** Callers that are about to top up (they are still reading balances), so the ticket doesn't call a new wallet short too early. */
+let holds = 0;
+/** Is a top-up running right now? The ticket waits for it before it says a wallet is short. */
+export const isFunding = () => inflight.size > 0 || holds > 0;
+/** Say "a top-up is under way" until the returned function is called. */
+export function holdFunding(): () => void {
+  holds++;
+  window.dispatchEvent(new Event("ruky:balances"));
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds--;
+    window.dispatchEvent(new Event("ruky:balances"));
+  };
+}
+
 /**
  * Make sure `owner` (the test wallet or a connected one) holds `needUsdc` mUSDC and
- * enough SOL for rent and fees: Ruky's own test money first (one server call, a few seconds),
- * the pm-AMM faucet only if that is refused.
+ * enough SOL for rent and fees: Ruky's own test money, one server call, a few seconds.
  */
 export async function topUp(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
   const key = owner.toBase58();
@@ -100,37 +103,44 @@ export async function topUp(conn: Connection, owner: PublicKey, needUsdc: number
   if (running) await running.catch(() => {});
   const run = topUpNow(conn, owner, needUsdc);
   inflight.set(key, run);
+  window.dispatchEvent(new Event("ruky:balances"));
   try {
     return await run;
   } finally {
     if (inflight.get(key) === run) inflight.delete(key);
+    window.dispatchEvent(new Event("ruky:balances"));
   }
 }
 
-async function topUpNow(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
-  const short = (x: Balances) => x.sol < MIN_SOL || x.usdc < needUsdc;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Balances once they show the money. A node can lag a few seconds behind a transfer that just confirmed. */
+async function balancesAfter(conn: Connection, owner: PublicKey, enough: (b: Balances) => boolean, tries: number): Promise<Balances> {
   let b = await getBalances(conn, owner);
-  if (!short(b)) return b;
-  const res = await fundWallet(owner.toBase58(), needUsdc).catch(() => ({ ok: false as const, error: "Ruky's server didn't answer." }));
-  b = await getBalances(conn, owner);
-  let faucetErr: string | null = null;
-  if (short(b)) {
-    try {
-      await faucet(conn, owner);
-    } catch (e) {
-      faucetErr = (e as Error).message;
-    }
+  for (let i = 1; i < tries && !enough(b); i++) {
+    await wait(1_200);
     b = await getBalances(conn, owner);
-    if (short(b)) {
-      // The pm-AMM faucet is only a fallback and a visitor can't act on its error: log it, show Ruky's.
-      if (faucetErr) console.warn("[test-money] pm-AMM faucet:", faucetErr);
-      throw new NoTestMoney("No devnet test money right now.", res.ok ? undefined : res.error);
-    }
   }
-  window.dispatchEvent(new Event("ruky:balances"));
-  if (b.usdc < needUsdc) throw new NoTestMoney(`Your wallet has ${b.usdc.toFixed(2)} devnet mUSDC; this cover needs ${needUsdc.toFixed(2)}.`);
-  if (b.sol < MIN_SOL / 2) throw new NoTestMoney("Your wallet has no devnet SOL for fees right now.");
   return b;
+}
+
+async function topUpNow(conn: Connection, owner: PublicKey, needUsdc: number): Promise<Balances> {
+  const enough = (x: Balances) => x.sol >= MIN_SOL && x.usdc >= needUsdc;
+  let b = await getBalances(conn, owner);
+  if (enough(b)) return b;
+  const res = await fundWallet(owner.toBase58(), needUsdc).catch(() => ({ ok: false as const, error: "Ruky's server didn't answer." }));
+  // Sent, or "already got today's": either way the money may be in the wallet already, so look again before giving up.
+  b = await balancesAfter(conn, owner, enough, res.ok ? 4 : 3);
+  window.dispatchEvent(new Event("ruky:balances"));
+  // A little under the full SOL margin still pays for one cover (the rent is about 0.004 SOL).
+  if (b.usdc >= needUsdc && b.sol >= MIN_SOL / 2) return b;
+  if (b.usdc < needUsdc) {
+    throw new NoTestMoney(
+      `Your wallet holds ${b.usdc.toFixed(2)} test mUSDC and this cover needs ${needUsdc.toFixed(2)}.`,
+      res.ok ? undefined : res.error,
+    );
+  }
+  throw new NoTestMoney("Your wallet has no devnet SOL for fees right now.", res.ok ? undefined : res.error);
 }
 
 export function useBurnerWallet() {
@@ -204,7 +214,7 @@ export function useBurnerWallet() {
         new TransactionMessage({ payerKey: signer.publicKey, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message(),
       );
       tx.sign([signer]);
-      const sig = await conn.sendTransaction(tx, { preflightCommitment: "confirmed" });
+      const sig = await sendSigned(conn, tx.serialize(), lastValidBlockHeight);
       const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
       if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
       window.dispatchEvent(new Event("ruky:balances"));
