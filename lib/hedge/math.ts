@@ -39,6 +39,27 @@ export interface Position {
 
 const sign = (side: Side) => (side === "long" ? 1 : -1);
 
+/**
+ * Crash cover: 4h and 24h covers pay when SOL moves a set share past the entry,
+ * like insurance with a floor, instead of the hourly hedge's half-sd strike.
+ * The strike sits on a $0.50 grid (rounded away from the entry) so covers opened
+ * at nearby prices share one deep market.
+ */
+export const CRASH_MOVE: Readonly<Record<number, number>> = { 14_400: 0.03, 86_400: 0.1 };
+export const CRASH_TICK = 0.5;
+/** Seed for crash-cover markets: deeper than the hourly seed so a far strike prices near fair. */
+export const CRASH_SEED_USDC = 250;
+export const isCrash = (periodSecs: number) => periodSecs in CRASH_MOVE;
+
+/** The strike a cover pays at, for either kind of cover. */
+export function coverStrikeFor(side: Side, s0: number, periodSecs: number): number {
+  const move = CRASH_MOVE[periodSecs];
+  if (move === undefined) return strike(side, s0, stdDev(s0, periodSecs));
+  const raw = s0 * (1 - sign(side) * move);
+  const grid = side === "long" ? Math.floor(raw / CRASH_TICK) : Math.ceil(raw / CRASH_TICK);
+  return Number((grid * CRASH_TICK).toFixed(2));
+}
+
 export const roundToTick = (x: number, tick = STRIKE_TICK) => Math.round(x / tick) * tick;
 
 export function stdDev(s0: number, periodSecs: number, sigma = SIGMA_PER_HOUR): number {
@@ -67,7 +88,9 @@ export function hedgeTokenPrice(side: Side, yesBps: number): number {
 
 export function hedgeTokens(p: Position, sd: number): number {
   const q = p.size / p.entry;
-  return p.coverPct * q * Math.abs(p.entry - stopPrice(p.side, p.entry, sd));
+  // A crash cover pays the loss down to its strike; the hourly hedge pays the loss to the reference stop.
+  const ref = isCrash(p.periodSecs) ? coverStrikeFor(p.side, p.entry, p.periodSecs) : stopPrice(p.side, p.entry, sd);
+  return p.coverPct * q * Math.abs(p.entry - ref);
 }
 
 /** Does the hedge pay at terminal price s? YES wins only if s > K (strictly). */
@@ -96,8 +119,9 @@ export interface Plan {
  */
 export function plan(p: Position, opts: { spot?: number; premium?: number; sigma?: number } = {}): Plan {
   const sd = stdDev(p.entry, p.periodSecs, opts.sigma);
-  const k = strike(p.side, p.entry, sd);
-  const stop = stopPrice(p.side, p.entry, sd);
+  const k = coverStrikeFor(p.side, p.entry, p.periodSecs);
+  // A crash cover's reference loss is the move to its strike.
+  const stop = isCrash(p.periodSecs) ? k : stopPrice(p.side, p.entry, sd);
   const q = p.size / p.entry;
   const n = hedgeTokens(p, sd);
   const yesBps = initialPriceBps(opts.spot ?? p.entry, k, sd);
@@ -134,7 +158,8 @@ export function payoffSeries(p: Position, pl: Plan, points = 61): PayoffPoint[] 
   const out: PayoffPoint[] = [];
   for (let i = 0; i < points; i++) {
     const s = lo + ((hi - lo) * i) / (points - 1);
-    const stopped = p.side === "long" ? s < pl.stop : s > pl.stop;
+    // A crash cover protects a holding with no stop: the unhedged loss keeps growing past the strike.
+    const stopped = !isCrash(p.periodSecs) && (p.side === "long" ? s < pl.stop : s > pl.stop);
     const exit = stopped ? pl.stop : s;
     const unhedged = sign(p.side) * pl.quantity * (exit - p.entry);
     const payout = hedgePays(p.side, s, pl.strike) ? pl.tokens : 0;

@@ -63,8 +63,11 @@ export async function ensureMarket(args: {
   buyAtTs: number;
   /** Who needs it: covers get priority over the demo book. */
   owner: "cover" | "demo";
+  /** Seed for a new market (raw mUSDC); defaults to the standard seed. Crash covers pass a deeper one. */
+  seedRaw?: bigint;
 }): Promise<string | null> {
-  const { conn, builder, seedRaw, maxLockedSeedRaw } = keeperEnv();
+  const { conn, builder, maxLockedSeedRaw } = keeperEnv();
+  const seedRaw = args.seedRaw ?? keeperEnv().seedRaw;
   const pm = keeperEnv().ruky.pm;
   const now = Math.floor(Date.now() / 1000);
   if (args.endTs - now < MIN_MARKET_SECS) {
@@ -83,6 +86,20 @@ export async function ensureMarket(args: {
       "warn",
       "factory",
       `Builder wallet has ${sol.toFixed(3)} SOL; a new market needs about ${MARKET_SOL} SOL of rent. Waiting for SOL before creating markets.`,
+    );
+    return null;
+  }
+
+  // The seed deposit fails without the mUSDC, and a failed send counts toward the breaker: check first.
+  const need = row?.seedAmount ?? seedRaw;
+  const { mint } = keeperEnv();
+  const have = await getAccount(conn, ata(mint, builder.publicKey)).then((a) => a.amount).catch(() => 0n);
+  if (have < need) {
+    await topUpBuilder();
+    await logEvent(
+      "warn",
+      "factory",
+      `Builder wallet has ${(Number(have) / 1e6).toFixed(2)} mUSDC; this market needs ${(Number(need) / 1e6).toFixed(0)} mUSDC of seed. Waiting.`,
     );
     return null;
   }

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db/client";
 import { readClient } from "@/lib/server/chain";
 import { latestPrice } from "@/lib/server/queries";
-import { budgetFor, initialPriceBps, payoffSeries, plan, stdDev, strike } from "@/lib/hedge/math";
+import { CRASH_SEED_USDC, budgetFor, coverStrikeFor, initialPriceBps, isCrash, payoffSeries, plan, stdDev } from "@/lib/hedge/math";
 import { amountForTokens, freshReserves } from "@/lib/hedge/pm-amm-helpers";
 import { RUKY_PROGRAM_ID } from "@/lib/solana/constants";
 import { syncCoverRow } from "@/lib/keeper/covers";
@@ -25,6 +25,7 @@ const PositionInput = z.object({
 export type PositionInput = z.infer<typeof PositionInput>;
 
 const SEED_RAW = Math.round(config.seedUsdc * 1e6);
+const CRASH_SEED_RAW = CRASH_SEED_USDC * 1e6;
 
 export interface QuoteResult {
   ok: true;
@@ -41,6 +42,9 @@ export interface QuoteResult {
   perPeriodCap: number;
   worstUnhedged: number;
   worstHedged: number;
+  /** What the holding loses if SOL ends exactly at the strike. A crash cover pays this times cover %. */
+  lossAtStrike: number;
+  size: number;
   priceCapHit: boolean;
   payoff: { price: number; unhedged: number; hedged: number }[];
   quotedAt: number;
@@ -56,13 +60,13 @@ export async function getQuote(input: PositionInput): Promise<QuoteResult | { ok
   const entry = p.entry ?? spot;
   const pos = { side: p.side, size: p.size, entry, periodSecs: p.periodSecs, coverPct: p.coverPct };
   const sd = stdDev(entry, p.periodSecs);
-  const k = strike(p.side, entry, sd);
+  const k = coverStrikeFor(p.side, entry, p.periodSecs);
   const yesBps = initialPriceBps(spot, k, sd);
   const tokenSide = p.side === "long" ? "no" : "yes";
   const base = plan(pos, { spot });
 
   // Cost on a freshly seeded Ruky market at this price: the pm-AMM curve, fee included.
-  const r = freshReserves(yesBps, SEED_RAW);
+  const r = freshReserves(yesBps, isCrash(p.periodSecs) ? CRASH_SEED_RAW : SEED_RAW);
   const premiumRaw = amountForTokens(r, tokenSide, Math.round(base.tokens * 1e6));
   const premium = premiumRaw / 1e6;
   const full = plan(pos, { spot, premium });
@@ -83,6 +87,8 @@ export async function getQuote(input: PositionInput): Promise<QuoteResult | { ok
     perPeriodCap,
     worstUnhedged: full.worstLossUnhedged,
     worstHedged: full.worstLossHedged,
+    lossAtStrike: (p.size / entry) * Math.abs(k - entry),
+    size: p.size,
     priceCapHit: premium / full.tokens > 0.8,
     payoff: payoffSeries(pos, full, 61),
     quotedAt: Date.now(),

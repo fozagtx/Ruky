@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   budgetFor,
+  coverStrikeFor,
+  isCrash,
   hedgePays,
   initialPriceBps,
   payoffSeries,
@@ -67,5 +69,27 @@ describe("building blocks", () => {
     const b = budgetFor(3.01, 24);
     expect(b.budget).toBeGreaterThanOrEqual(3.01 * 24);
     expect(b.perPeriodCap).toBeLessThanOrEqual(b.budget);
+  });
+});
+
+describe("crash cover", () => {
+  it("4h and 24h covers pay at a fixed move, on a $0.50 grid away from the entry", () => {
+    expect(coverStrikeFor("long", 60.3, 86_400)).toBe(54); // 54.27 -> down to 54.00
+    expect(coverStrikeFor("short", 60.3, 86_400)).toBe(66.5); // 66.33 -> up to 66.50
+    expect(coverStrikeFor("long", 60.3, 14_400)).toBe(58); // 58.49 -> 58.00
+    expect(isCrash(3_600)).toBe(false);
+    // The hourly hedge keeps its half-sd strike.
+    expect(coverStrikeFor("long", 60.3, 3_600)).toBe(strike("long", 60.3, stdDev(60.3, 3_600)));
+  });
+
+  it("pays the holding's loss down to the strike, with no stop", () => {
+    const p: Position = { side: "long", size: 1_000, entry: 60, periodSecs: 86_400, coverPct: 1 };
+    const pl = plan(p, { spot: 60 });
+    expect(pl.strike).toBe(54);
+    expect(pl.tokens).toBeCloseTo((1_000 / 60) * 6, 6);
+    const series = payoffSeries(p, pl);
+    const low = series[0]!; // 3 sd below the entry, past the strike
+    expect(low.unhedged).toBeCloseTo((1_000 / 60) * (low.price - 60), 2); // price is rounded to 4 dp
+    expect(low.hedged).toBeCloseTo(low.unhedged + pl.tokens - pl.premium, 6);
   });
 });

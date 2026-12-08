@@ -3,14 +3,14 @@ import { PublicKey } from "@solana/web3.js";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { isLong, type CoverAccount } from "@/lib/solana/ruky-client";
-import { stdDev, strike as strikeFor } from "@/lib/hedge/math";
+import { coverStrikeFor } from "@/lib/hedge/math";
 import { keeperEnv } from "./env";
 
 export const toNum = (v: { toString(): string }) => Number(v.toString());
 
 export function coverStrike(c: CoverAccount): number {
   const entry = toNum(c.entryPrice) / 1e6;
-  return strikeFor(isLong(c) ? "long" : "short", entry, stdDev(entry, c.periodSecs));
+  return coverStrikeFor(isLong(c) ? "long" : "short", entry, c.periodSecs);
 }
 
 /**

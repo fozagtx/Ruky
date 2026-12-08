@@ -81,6 +81,7 @@ export async function runRoller(): Promise<void> {
               targetYesBps: t.yesBps,
               buyAtTs: row.endTs + ROLL_DELAY_SECS,
               owner: "cover",
+              seedRaw: t.seedRaw,
             });
           } catch (e) {
             recordStepError("roll", `precreate ${key.slice(0, 4)}: ${(e as Error).message}`);
@@ -97,7 +98,7 @@ export async function runRoller(): Promise<void> {
       let next: typeof row | undefined;
       if (canRoll && t) {
         try {
-          await ensureMarket({ strike: t.strike, endTs: nextEnd, targetYesBps: t.yesBps, buyAtTs: now + ROLL_DELAY_SECS, owner: "cover" });
+          await ensureMarket({ strike: t.strike, endTs: nextEnd, targetYesBps: t.yesBps, buyAtTs: now + ROLL_DELAY_SECS, owner: "cover", seedRaw: t.seedRaw });
         } catch (e) {
           recordStepError("roll", `next market ${key.slice(0, 4)}: ${(e as Error).message}`);
         }
