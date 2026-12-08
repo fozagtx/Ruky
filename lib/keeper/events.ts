@@ -24,12 +24,16 @@ const g = globalThis as unknown as { __rukyBus?: EventEmitter };
 export const bus = g.__rukyBus ?? new EventEmitter().setMaxListeners(1_000);
 g.__rukyBus = bus;
 
-export async function logEvent(
-  level: Level,
-  type: string,
-  message: string,
-  extra: { ref?: string; sig?: string } = {},
-): Promise<void> {
+/** logEvent calls run one at a time in this process (the keeper is one process), so the repeat check can't race. */
+let queue: Promise<void> = Promise.resolve();
+
+export function logEvent(level: Level, type: string, message: string, extra: { ref?: string; sig?: string } = {}): Promise<void> {
+  const run = queue.then(() => writeEvent(level, type, message, extra));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function writeEvent(level: Level, type: string, message: string, extra: { ref?: string; sig?: string }): Promise<void> {
   const ev: KeeperEvent = { level, type, message, ref: extra.ref ?? null, sig: extra.sig ?? null, ts: new Date().toISOString() };
   const line = `[keeper] ${level.toUpperCase()} ${type}: ${message}${extra.sig ? ` sig=${extra.sig}` : ""}`;
   if (level === "error") console.error(line);

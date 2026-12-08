@@ -1,4 +1,5 @@
 import "server-only";
+import { config } from "@/lib/config";
 import { ComputeBudgetProgram, PublicKey } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, getAccount } from "@solana/spl-token";
 import { and, eq, isNull, or } from "drizzle-orm";
@@ -18,8 +19,9 @@ const DEMO_SIZE_USD = 1_000;
 const DEMO_COVER = 0.75;
 const SIDES: Side[] = ["long", "short"];
 
+/** Read from config, not keeperEnv(), so pages and /api/health can call it without the keeper's keys. */
 export function demoPeriodSecs(): number {
-  return keeperEnv().demoPeriodSecs ?? 3_600;
+  return config.demoPeriodSecs ?? 3_600;
 }
 
 /** Per side: don't try again before this time after a skipped or failed hedge. */

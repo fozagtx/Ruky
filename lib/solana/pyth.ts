@@ -35,7 +35,7 @@ export async function readPythPrice(conn: Connection, feed: PublicKey): Promise<
 
 /** Coinbase spot, used only as a cross-check. */
 export async function readCoinbaseSol(): Promise<number> {
-  const res = await fetch("https://api.coinbase.com/v2/prices/SOL-USD/spot", { cache: "no-store" });
+  const res = await fetch("https://api.coinbase.com/v2/prices/SOL-USD/spot", { cache: "no-store", signal: AbortSignal.timeout(5_000) });
   if (!res.ok) throw new Error(`coinbase ${res.status}`);
   const body = (await res.json()) as { data?: { amount?: string } };
   const v = Number(body.data?.amount);
@@ -52,7 +52,7 @@ export async function readCoinbaseCandle(endTs: number): Promise<{ close: number
   const start = new Date((endTs - 60) * 1000).toISOString();
   const end = new Date(endTs * 1000).toISOString();
   const url = `https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60&start=${start}&end=${end}`;
-  const res = await fetch(url, { cache: "no-store", headers: { "user-agent": "ruky-keeper" } });
+  const res = await fetch(url, { cache: "no-store", headers: { "user-agent": "ruky-keeper" }, signal: AbortSignal.timeout(5_000) });
   if (!res.ok) throw new Error(`coinbase candles ${res.status}`);
   // [[time, low, high, open, close, volume], ...], newest first; time is the bucket start.
   const rows = (await res.json()) as [number, number, number, number, number, number][];

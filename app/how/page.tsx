@@ -19,6 +19,15 @@ const GUARDS = [
 
 const fmt = (n: number) => n.toFixed(2);
 
+const COMPARE_COLS = ["Stop-loss order", "Lower leverage", "Buy a put", "Ruky cover"];
+const COMPARE_ROWS: [string, string[]][] = [
+  ["You keep the position after a wick", ["No", "Yes", "Yes", "Yes"]],
+  ["Cost known before", ["No", "n/a", "Yes", "Yes"]],
+  ["Works while you sleep", ["Yes", "Yes", "Yes", "Yes"]],
+  ["Renews itself", ["No", "n/a", "No", "Yes"]],
+  ["Settles on Solana in seconds", ["n/a", "n/a", "No", "Yes"]],
+];
+
 export default function HowPage() {
   return (
     <div className="space-y-24 lg:space-y-32">
@@ -32,7 +41,7 @@ export default function HowPage() {
 
       <section className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="min-w-0">
-          <p className="label mb-4">The hedge math</p>
+          <p className="label mb-4">Example</p>
           <h2 className="text-[34px] leading-tight tracking-[-0.02em]">
             $1,000 SOL long, 1h: worst loss {usd(EX.worstLossUnhedged)} → ~{usd(EX.worstLossHedged)} for ~{usd(EX.premium)}
           </h2>
@@ -56,6 +65,39 @@ export default function HowPage() {
       </section>
 
       <section>
+        <p className="label mb-4">Compared with what traders do today</p>
+        <div className="overflow-x-auto rounded-[8px] border border-ink-line bg-cream">
+          <table className="w-full min-w-[720px] text-left font-mono text-[14px]">
+            <thead>
+              <tr className="border-b border-ink-line text-ink-soft">
+                <th className="px-4 py-3 font-normal" />
+                {COMPARE_COLS.map((c, i) => (
+                  <th key={c} className={`px-4 py-3 font-normal ${i === COMPARE_COLS.length - 1 ? "bg-violet/10 text-ink" : ""}`}>
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE_ROWS.map(([row, cells]) => (
+                <tr key={row} className="border-b border-ink-line/60 last:border-0">
+                  <td className="px-4 py-3 text-ink">{row}</td>
+                  {cells.map((v, i) => (
+                    <td
+                      key={i}
+                      className={`px-4 py-3 ${v === "Yes" ? "text-ink" : "text-ink-mute"} ${i === cells.length - 1 ? "bg-violet/10" : ""}`}
+                    >
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
         <p className="label mb-4">Guards</p>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {GUARDS.map(([t, d]) => (
@@ -71,7 +113,7 @@ export default function HowPage() {
         <div>
           <p className="label mb-4">Why pm-AMM</p>
           <p className="text-[16px] leading-relaxed text-ink-soft">
-            pm-AMM prices binary outcomes with a Gaussian curve that tightens as expiry approaches, so a short-dated &ldquo;SOL above K at 14:00&rdquo; market quotes sensibly with a small seed. That lets Ruky create its own market for each period, buy a precise hedge from it in one CPI, and claim the result in the next transaction, all from an on-chain vault.
+            Ruky creates a fresh market for any strike and end time on demand. A constant-product pool bleeds its LPs as the outcome becomes certain near expiry; an order book needs someone quoting every strike; LMSR needs a subsidy per market sized up front. pm-AMM&apos;s liquidity decays with the square root of time left, so the LP&apos;s loss is spread evenly over the market&apos;s life and one seed makes a market tradable from its first second. Its solvency guard means a winning token always redeems for 1 mUSDC, so a payout can never get stuck.
           </p>
         </div>
         <div>
@@ -79,7 +121,7 @@ export default function HowPage() {
           <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-soft">
             <li>Protection is partial and not guaranteed: it pays only if SOL ends past K at the period end.</li>
             <li>There is a short unhedged gap (about 30–60 s) between one expiry and the next buy.</li>
-            <li>Resolution is trusted, not enforced on-chain. pm-AMM has no oracle, so Ruky&apos;s builder wallet resolves its own markets from Pyth. Every resolution links the Pyth sample it used.</li>
+            <li>Resolution is trusted, not enforced on-chain. pm-AMM has no oracle, so Ruky&apos;s builder wallet resolves its own markets from Pyth, or from Coinbase when no Pyth sample passes the checks. Each resolution names its source and links the transaction.</li>
             <li>Devnet only. mUSDC is test money.</li>
             <li>
               Every resolution, permission and failure is laid out on <Link href="/verify" className="tx">Verify</Link>.

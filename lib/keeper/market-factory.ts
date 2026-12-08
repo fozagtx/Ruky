@@ -12,6 +12,7 @@ import { keeperEnv } from "./env";
 import { logEvent } from "./events";
 import { sendOnce } from "./tx";
 import { MIN_MARKET_SECS } from "./schedule";
+import { MARKET_SOL, builderSol } from "./treasury";
 
 export { MIN_MARKET_SECS };
 
@@ -74,6 +75,17 @@ export async function ensureMarket(args: {
     where: and(eq(schema.markets.strike, args.strike), eq(schema.markets.endTs, args.endTs)),
   });
   if (row?.status === "live") return row.pubkey;
+
+  // Market rent is never refunded (pm-AMM can't close a market): don't send what the builder can't pay.
+  const sol = await builderSol();
+  if (sol < MARKET_SOL) {
+    await logEvent(
+      "warn",
+      "factory",
+      `Builder wallet has ${sol.toFixed(3)} SOL; a new market needs about ${MARKET_SOL} SOL of rent. Waiting for SOL before creating markets.`,
+    );
+    return null;
+  }
 
   if (!row) {
     if ((await marketsLastHour()) >= MAX_MARKETS_PER_HOUR) {

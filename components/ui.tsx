@@ -88,7 +88,7 @@ export function Acct({ addr, label }: { addr: string; label?: string }) {
   );
 }
 
-export function PageHead({ eyebrow, title, sub }: { eyebrow: string; title: ReactNode; sub?: ReactNode }) {
+export function PageHead({ eyebrow, title, sub }: { eyebrow: ReactNode; title: ReactNode; sub?: ReactNode }) {
   return (
     <div className="mb-10 max-w-[900px]">
       <p className="label mb-5">{eyebrow}</p>

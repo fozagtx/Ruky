@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Errors per keeper step (and per cover in the roller), for /api/health.
+ * Errors per keeper step, for /api/health. The roller records every cover under "roll".
  * Kept apart from the circuit breaker: only failed sends trip the breaker,
  * so an error before sending on one cover never pauses every cover.
  */
@@ -19,7 +19,7 @@ export function recordStepError(step: string, message: string) {
   const e = errors.get(step) ?? { times: [], last: "", at: 0 };
   e.times = e.times.filter((t: number) => now - t < 3_600_000);
   e.times.push(now);
-  e.last = message.slice(0, 300);
+  e.last = String(message ?? "unknown error").slice(0, 300);
   e.at = now;
   errors.set(step, e);
 }

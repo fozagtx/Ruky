@@ -32,7 +32,10 @@ export async function runResolver(): Promise<void> {
   });
 
   for (const m of due) {
-    if (m.status === "unresolvable" && now - (lastTry.get(m.pubkey) ?? 0) < WAIT_RETRY_SECS) continue;
+    // Each tick for the first two minutes after expiry (a late Pyth sample settles fast),
+    // then once a minute, so a missing price never polls Coinbase every 10 s.
+    const gap = now - m.endTs < 120 ? 0 : WAIT_RETRY_SECS;
+    if (now - (lastTry.get(m.pubkey) ?? 0) < gap) continue;
     lastTry.set(m.pubkey, now);
     const market = new PublicKey(m.pubkey);
     const { resolution: r, reason } = await resolutionSample(m.endTs);

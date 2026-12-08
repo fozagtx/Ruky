@@ -1,6 +1,7 @@
 /**
- * Resolution rules (spec §6.4). Shared by the keeper's resolver and the
- * /verify page, so the checks shown to users are the ones the keeper applies.
+ * Resolution rules (spec §6.4). The keeper's resolver applies them through
+ * chooseResolution; /verify shares these constants and re-checks each stored
+ * Pyth sample against them in lib/server/queries.ts.
  */
 export const RESOLVE_RULES = {
   /** Use the last Pyth sample published at most this long before expiry. */
@@ -56,7 +57,7 @@ export function chooseResolution(input: {
   candle: { close: number; time: number } | null;
 }): { resolution: Resolution | null; reason: string } {
   const { pyth, coinbaseCheck, coinbaseLogged, candle } = input;
-  let why = "no Pyth sample within 60 s before end";
+  let why = `no Pyth sample within ${RESOLVE_RULES.maxStaleSecs} s before end`;
   if (pyth) {
     if ((pyth.conf ?? 0) / pyth.price > RESOLVE_RULES.maxConfRatio) {
       why = `Pyth confidence too wide (${pyth.conf})`;

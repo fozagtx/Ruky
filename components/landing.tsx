@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { desc, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
-import { latestPrice, traction } from "@/lib/server/queries";
+import { latestPrice } from "@/lib/server/queries";
+import { proofTotals } from "@/lib/proof/queries";
 import { PRICE_CAP, payoffSeries, plan } from "@/lib/hedge/math";
 import { PayoffChart } from "./payoff-chart";
 import { Acct, Pyth, PythMark, Slip, Sol, Tx, usd, usdc } from "./ui";
@@ -113,7 +114,7 @@ function PeriodTrack() {
 export async function Bento() {
   const [px, t, lastResolved] = await Promise.all([
     latestPrice().catch(() => undefined),
-    traction().catch(() => null),
+    proofTotals().catch(() => null),
     db.query.markets
       .findFirst({ where: inArray(schema.markets.status, ["resolved", "reclaimed"]), orderBy: desc(schema.markets.endTs) })
       .catch(() => undefined),
@@ -161,7 +162,7 @@ export async function Bento() {
                 Last settled: <Acct addr={lastResolved.pubkey} label={lastResolved.name} /> at {usd(lastResolved.resolvePrice, 4)}, {lastResolved.winningSide?.toUpperCase()} won · <Tx sig={lastResolved.resolveSig} label="tx" />
               </>
             ) : (
-              <>Ruky resolves only on a fresh, tight Pyth sample that agrees with Coinbase within 1%.</>
+              <>Ruky resolves on a fresh, tight Pyth sample that agrees with Coinbase within 1%. Only when no Pyth sample passes does it use Coinbase, and it says so.</>
             )}
           </p>
         </Tile>
@@ -204,13 +205,13 @@ export async function Bento() {
         </Tile>
 
         {/* F: live numbers */}
-        <Link href="/traction" className="group lg:col-span-6">
+        <Link href="/proof" className="group lg:col-span-6">
           <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-ink bg-ink text-cream sm:grid-cols-4">
             {[
-              ["Covers opened", String(t?.covers ?? 0)],
-              ["Hedges bought", String(t?.hedges ?? 0)],
-              ["Markets resolved", String(t?.marketsResolved ?? 0)],
-              ["Paid to users", `${usdc(t?.paidOut ?? 0n)} mUSDC`],
+              ["Outside wallets", String(t?.outside.wallets ?? 0)],
+              ["Outside swaps", String(t?.outside.swaps ?? 0)],
+              ["Outside volume", `${usdc(t?.outside.volume ?? 0n)} mUSDC`],
+              ["Paid to users", `${usdc(t?.outside.paidOut ?? 0n)} mUSDC`],
             ].map(([k, v], i) => (
               <div key={k} className={`px-6 py-5 ${i > 0 ? "sm:border-l sm:border-cream/15" : ""} ${i > 1 ? "border-t border-cream/15 sm:border-t-0" : ""}`}>
                 <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-cream/60">{k}</p>
@@ -218,7 +219,9 @@ export async function Bento() {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-right font-mono text-[12px] text-ink-soft group-hover:text-ink">Live from devnet · see traction →</p>
+          <p className="mt-2 text-right font-mono text-[12px] text-ink-soft group-hover:text-ink">
+            Counted from devnet transactions. Ruky&apos;s own wallets: {t?.ours.swaps ?? 0} swaps, {t?.markets.resolved ?? 0} markets resolved · see proof →
+          </p>
         </Link>
       </div>
     </section>
