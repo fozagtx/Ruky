@@ -14,6 +14,26 @@ export const config = {
   /** Most mUSDC the builder keeps locked as seed in markets that have not been reclaimed yet. */
   maxLockedSeedUsdc: 800,
   maxMarketsPerHour: 24,
+  /** Ruky's own wallets. /proof counts everything else as an outside wallet. */
+  wallets: {
+    builder: "H5BfcPHpv4foApHhepNpaFPFWrQo1nycaxywfA4XmKqe",
+    keeper: "2NS8zKL8dw3gcQEMRk9dDmo53QiZ7ZHEQ7zbS2bg9kZQ",
+    admin: "6BCrSfDJENTL1JuigzuzpsYNqXZHb8Kv4LtEyUgjmiPt",
+  },
+  /**
+   * Every wallet Ruky's team used, including test wallets from demos and
+   * scripts (scripts/demo-arm.ts). Add a wallet here before using it, so it is
+   * never counted as outside traction.
+   */
+  internalWallets: [
+    "H5BfcPHpv4foApHhepNpaFPFWrQo1nycaxywfA4XmKqe",
+    "2NS8zKL8dw3gcQEMRk9dDmo53QiZ7ZHEQ7zbS2bg9kZQ",
+    "6BCrSfDJENTL1JuigzuzpsYNqXZHb8Kv4LtEyUgjmiPt",
+    // Test wallet used for the end-to-end check of Back a batch (8 Dec).
+    "3jZZJMMQ4E1BgQ28anU2n8d7441nCnrsfA4fdMyhiLbB",
+  ] as string[],
+  /** Traction on /proof counts from this moment (hackathon start). */
+  proofSinceTs: 1_796_131_800, // 2026-12-01 13:30 GMT
   /**
    * Backup test money: when the pm-AMM faucet is dry, the builder wallet funds a
    * visitor's burner itself. Devnet only, and never below the reserve the keeper

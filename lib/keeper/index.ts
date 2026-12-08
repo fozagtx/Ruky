@@ -9,6 +9,8 @@ import { logEvent } from "./events";
 import { logPrices } from "./price-logger";
 import { runHedger } from "./hedger";
 import { runReclaimer, runResolver } from "./resolver";
+import { runRebates } from "./rebates";
+import { runIndexer } from "@/lib/proof/indexer";
 import { runRoller } from "./roller";
 import { runDemoBook } from "./demo-book";
 import { onTxOutcome } from "./tx";
@@ -115,6 +117,9 @@ async function tick() {
     await step("hedge", runHedger);
     await step("demo", runDemoBook);
     await step("reclaim", runReclaimer);
+    // The indexer reads many transactions; it runs beside the tick, never in its way.
+    void runIndexer().catch((e: unknown) => recordStepError("index", e instanceof Error ? e.message : String(e)));
+    await step("rebate", runRebates);
   } finally {
     keeper.lastTickAt = Date.now();
     keeper.running = false;

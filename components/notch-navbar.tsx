@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CandlestickChart, Menu, PlayCircle, Shield, ShieldCheck, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
+import { Activity, CandlestickChart, Layers, Menu, PlayCircle, Shield, ShieldCheck, TrendingUp, Wallet, X, type LucideIcon } from "lucide-react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { Badge, short } from "./ui";
 
@@ -25,11 +25,12 @@ const LEFT: Item[] = [
   { label: "Protect", href: "/", icon: Shield },
   { label: "My covers", href: "/me", icon: Wallet },
   { label: "Live", href: "/live", icon: Activity },
+  { label: "Back a batch", href: "/underwrite", icon: Layers },
   { label: "Demo", href: "/?demo=1", icon: PlayCircle },
 ];
 const RIGHT: Item[] = [
   { label: "Markets", href: "/markets", icon: CandlestickChart },
-  { label: "Traction", href: "/traction", icon: TrendingUp },
+  { label: "Proof", href: "/proof", icon: TrendingUp },
   { label: "Verify", href: "/verify", icon: ShieldCheck },
 ];
 
@@ -144,7 +145,7 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
               <span className="lg:hidden">
                 <Logo />
               </span>
-              <nav className="hidden shrink-0 items-center gap-7 lg:flex" aria-label="Primary">
+              <nav className="hidden shrink-0 items-center gap-5 lg:flex xl:gap-7" aria-label="Primary">
                 {[...LEFT, ...RIGHT].map((i) => (
                   <NavLink key={i.href} item={i} path={path} />
                 ))}

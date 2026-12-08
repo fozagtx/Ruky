@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { Acct, Empty, PageHead, Sol, short, usd, usdc } from "@/components/ui";
+import { BackerPositions } from "@/components/underwrite/positions";
 
 interface CoverRow {
   pubkey: string;
@@ -105,6 +106,9 @@ export default function MePage() {
           ))}
         </div>
       )}
+      <div className="mt-14">
+        <BackerPositions title="Batches you backed" />
+      </div>
       {kind === "test" ? (
         <div className="mt-14 max-w-[640px] font-mono text-[12px] text-ink-mute">
           <button type="button" className="underline underline-offset-4" onClick={() => setShowKey((v) => !v)}>

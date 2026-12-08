@@ -94,39 +94,6 @@ export async function liveData() {
   return { perps, hedges, events, price };
 }
 
-export async function traction() {
-  const [wallets] = await db.select({ n: countDistinct(schema.covers.owner) }).from(schema.covers);
-  const [coversN] = await db.select({ n: count() }).from(schema.covers);
-  const [h] = await db.select({ n: count(), vol: sum(schema.hedges.premium), paid: sum(schema.hedges.payout) }).from(schema.hedges);
-  const [dh] = await db.select({ n: count(), vol: sum(schema.demoHedges.premium) }).from(schema.demoHedges);
-  const [resolved] = await db
-    .select({ n: count() })
-    .from(schema.markets)
-    .where(inArray(schema.markets.status, ["resolved", "reclaimed"]));
-  const [mk] = await db.select({ n: count() }).from(schema.markets);
-  const [last24] = await db
-    .select({ n: count() })
-    .from(schema.hedges)
-    .where(gte(schema.hedges.createdAt, dsql`now() - interval '24 hours'`));
-  const userVol = BigInt(h?.vol ?? 0);
-  const demoVol = BigInt(dh?.vol ?? 0);
-  // pm-AMM swap fee: 2% of the USDC leg, half to the market creator (Ruky's builder wallet).
-  // The builder's own demo swaps keep their creator share, so they earn it too.
-  const creatorFees = ((userVol + demoVol) * 2n) / 100n / 2n;
-  return {
-    coveredWallets: wallets?.n ?? 0,
-    covers: coversN?.n ?? 0,
-    hedges: (h?.n ?? 0) + (dh?.n ?? 0),
-    userHedges: h?.n ?? 0,
-    hedges24h: last24?.n ?? 0,
-    volume: userVol + demoVol,
-    paidOut: BigInt(h?.paid ?? 0),
-    creatorFees,
-    marketsResolved: resolved?.n ?? 0,
-    markets: mk?.n ?? 0,
-  };
-}
-
 export async function recentEvents(limit = 60) {
   return db.query.events.findMany({ orderBy: desc(schema.events.ts), limit });
 }

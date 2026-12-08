@@ -5,6 +5,7 @@ import {
   doublePrecision,
   index,
   integer,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -176,5 +177,95 @@ export const keeperState = pgTable("keeper_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
   boolValue: boolean("bool_value"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A batch: every Ruky market with the same end time. Rows exist once a batch has settled. */
+export const batches = pgTable("batches", {
+  endTs: integer("end_ts").primaryKey(),
+  status: text("status", { enum: ["open", "closing", "settling", "settled"] }).notNull(),
+  rebateStatus: text("rebate_status", { enum: ["pending", "paid", "none"] }).notNull().default("pending"),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+});
+
+/** Outside wallets taking the other side of covers: selling protection (a swap) or backing a batch (liquidity). */
+export const backerPositions = pgTable(
+  "backer_positions",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    wallet: text("wallet").notNull(),
+    endTs: integer("end_ts").notNull(),
+    market: text("market").notNull(),
+    mode: text("mode", { enum: ["sell", "lp"] }).notNull(),
+    /** Token side bought when selling protection. */
+    side: text("side", { enum: ["yes", "no"] }),
+    amountIn: raw("amount_in").notNull(),
+    tokens: raw("tokens"),
+    /** pm-AMM LP shares are u128 (about 1e21 per 5 mUSDC), past bigint: stored as a decimal string. */
+    shares: numeric("shares", { precision: 40, scale: 0 }),
+    txSig: text("tx_sig").notNull(),
+    collectedSig: text("collected_sig"),
+    /** mUSDC back from collect (or withdraw), raw. */
+    returned: raw("returned"),
+    pnl: doublePrecision("pnl"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    sigMarket: uniqueIndex("backer_positions_sig_market_idx").on(t.txSig, t.market),
+    walletIdx: index("backer_positions_wallet_idx").on(t.wallet),
+    endIdx: index("backer_positions_end_idx").on(t.endTs),
+  }),
+);
+
+/** Ruky's creator-fee share paid to a batch's liquidity backers, from the builder wallet (off-chain promise). */
+export const batchRebates = pgTable(
+  "batch_rebates",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    endTs: integer("end_ts").notNull(),
+    wallet: text("wallet").notNull(),
+    amount: raw("amount").notNull(),
+    txSig: text("tx_sig"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ uniq: uniqueIndex("batch_rebates_end_wallet_idx").on(t.endTs, t.wallet) }),
+);
+
+/** Every transaction on a Ruky market or the Ruky program, decoded once by the indexer. */
+export const chainTxs = pgTable(
+  "chain_txs",
+  {
+    sig: text("sig").primaryKey(),
+    slot: bigint("slot", { mode: "number" }).notNull(),
+    blockTime: integer("block_time"),
+    signer: text("signer").notNull(),
+    /** Who the tx acts for: the signer, or a cover's owner when the keeper signs for the cover. */
+    actor: text("actor").notNull(),
+    program: text("program", { enum: ["pm_amm", "ruky", "other"] }).notNull(),
+    /** Main instruction: the Ruky one if any, else the pm-AMM one. */
+    ix: text("ix").notNull(),
+    /** The pm-AMM instruction inside (top-level or CPI); "swap" when the tx swaps. */
+    pmIx: text("pm_ix"),
+    market: text("market"),
+    /** mUSDC that moved in the main leg (raw, absolute). */
+    usdcAmount: raw("usdc_amount"),
+    /** Builder's mUSDC increase in this tx when someone else swapped (raw). */
+    creatorFee: raw("creator_fee"),
+    /** mUSDC a cover owner received in this tx (settle_hedge, claim_and_roll). */
+    payout: raw("payout"),
+    ok: boolean("ok").notNull().default(true),
+  },
+  (t) => ({
+    marketIdx: index("chain_txs_market_idx").on(t.market),
+    timeIdx: index("chain_txs_time_idx").on(t.blockTime),
+  }),
+);
+
+/** Where the indexer stopped for each address (newest signature stored). */
+export const indexerCursors = pgTable("indexer_cursors", {
+  address: text("address").primaryKey(),
+  lastSig: text("last_sig"),
+  /** Market settled and fully read: not polled again. */
+  done: boolean("done").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
