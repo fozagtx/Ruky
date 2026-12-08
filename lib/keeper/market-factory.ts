@@ -1,6 +1,7 @@
 import "server-only";
 import { config } from "@/lib/config";
-import { and, count, eq, gte, sum } from "drizzle-orm";
+import { and, count, eq, gte } from "drizzle-orm";
+import { lockedSeedRaw } from "@/lib/server/queries";
 import { createAssociatedTokenAccountIdempotentInstruction, getAccount } from "@solana/spl-token";
 import { db, schema } from "@/lib/db/client";
 import { buildCreateMarket, marketName, newMarketId } from "@/lib/solana/markets";
@@ -10,23 +11,18 @@ import { seedBpsForTarget } from "@/lib/hedge/pm-amm-helpers";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
 import { sendOnce } from "./tx";
+import { MIN_MARKET_SECS } from "./schedule";
 
-/** pm-AMM minimum market duration. */
-export const MIN_MARKET_SECS = 300;
+export { MIN_MARKET_SECS };
 
-/** Market expiry for a period starting now: aligned to the minute, never past now + period. */
-export function expiryFor(nowTs: number, periodSecs: number): number {
-  return Math.floor((nowTs + periodSecs) / 60) * 60;
-}
+/**
+ * mUSDC still locked as seed: markets not yet reclaimed. Reclaimed seed is back
+ * in the builder wallet, so it no longer counts against the cap.
+ */
+export const lockedSeed = lockedSeedRaw;
 
-async function seededLast24h(): Promise<bigint> {
-  const since = new Date(Date.now() - 86_400_000);
-  const [row] = await db
-    .select({ total: sum(schema.markets.seedAmount) })
-    .from(schema.markets)
-    .where(gte(schema.markets.createdAt, since));
-  return BigInt(row?.total ?? 0);
-}
+/** Demo-book markets stop at this share of the cap, so real covers always find room. */
+const DEMO_SHARE_OF_CAP = 0.75;
 
 /** Hard stop on market creation rate (a runaway loop can't burn the builder). */
 export const MAX_MARKETS_PER_HOUR = config.maxMarketsPerHour;
@@ -64,8 +60,10 @@ export async function ensureMarket(args: {
   endTs: number;
   targetYesBps: number;
   buyAtTs: number;
+  /** Who needs it: covers get priority over the demo book. */
+  owner: "cover" | "demo";
 }): Promise<string | null> {
-  const { conn, builder, seedRaw, dailySeedCapRaw } = keeperEnv();
+  const { conn, builder, seedRaw, maxLockedSeedRaw } = keeperEnv();
   const pm = keeperEnv().ruky.pm;
   const now = Math.floor(Date.now() / 1000);
   if (args.endTs - now < MIN_MARKET_SECS) {
@@ -82,8 +80,22 @@ export async function ensureMarket(args: {
       await logEvent("warn", "factory", `hourly market cap (${MAX_MARKETS_PER_HOUR}) reached; not creating markets`);
       return null;
     }
-    if ((await seededLast24h()) + seedRaw > dailySeedCapRaw) {
-      await logEvent("warn", "factory", "daily market seed cap reached; not creating markets");
+    const locked = await lockedSeed();
+    const usdc = (v: bigint) => (Number(v) / 1e6).toFixed(0);
+    if (locked + seedRaw > maxLockedSeedRaw) {
+      await logEvent(
+        "warn",
+        "factory",
+        `locked seed cap reached (${usdc(locked)} of ${usdc(maxLockedSeedRaw)} mUSDC); waiting for markets to settle`,
+      );
+      return null;
+    }
+    if (args.owner === "demo" && Number(locked + seedRaw) > Number(maxLockedSeedRaw) * DEMO_SHARE_OF_CAP) {
+      await logEvent(
+        "warn",
+        "factory",
+        `demo book paused: locked seed ${usdc(locked)} of ${usdc(maxLockedSeedRaw)} mUSDC; the rest is kept for covers`,
+      );
       return null;
     }
     await topUpBuilder();

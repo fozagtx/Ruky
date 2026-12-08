@@ -1,7 +1,7 @@
 import "server-only";
 import { PublicKey } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { ComputeBudgetProgram } from "@solana/web3.js";
 import { db, schema } from "@/lib/db/client";
 import { buildResolveMarket } from "@/lib/solana/markets";
@@ -9,30 +9,44 @@ import { ata } from "@/lib/solana/ruky-client";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
 import { resolutionSample } from "./price-logger";
+import { GIVE_UP_SECS, LONG_WAIT_SECS, SOURCE_LABEL } from "./rules";
 import { sendOnce } from "./tx";
 
-/** Give up on a market with no valid sample this long after expiry (it stays unresolved). */
-const GIVE_UP_SECS = 600;
+/** Markets waiting for a price are retried this often, not every tick (the candle fallback calls Coinbase). */
+const WAIT_RETRY_SECS = 60;
+const lastTry = new Map<string, number>();
+const longWaitLogged = new Set<string>();
 
-/** Resolve expired Ruky markets from the logged Pyth price. YES wins only if price > K. */
+const hhmmss = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 19);
+
+/**
+ * Resolve expired Ruky markets (rule in ./rules.ts). YES wins only if price > K.
+ * A market with no price from any source shows as waiting after 10 minutes and
+ * is retried every minute until one turns up; it is never guessed.
+ */
 export async function runResolver(): Promise<void> {
   const { conn, builder, ruky } = keeperEnv();
   const now = Math.floor(Date.now() / 1000);
   const due = await db.query.markets.findMany({
-    where: and(eq(schema.markets.status, "live"), lte(schema.markets.endTs, now - 3)),
+    where: and(inArray(schema.markets.status, ["live", "unresolvable"]), lte(schema.markets.endTs, now - 3)),
   });
 
   for (const m of due) {
+    if (m.status === "unresolvable" && now - (lastTry.get(m.pubkey) ?? 0) < WAIT_RETRY_SECS) continue;
+    lastTry.set(m.pubkey, now);
     const market = new PublicKey(m.pubkey);
-    const res = await resolutionSample(m.endTs);
-    if (!res.sample) {
-      if (now - m.endTs > GIVE_UP_SECS) {
+    const { resolution: r, reason } = await resolutionSample(m.endTs);
+    if (!r) {
+      if (m.status === "live" && now - m.endTs > GIVE_UP_SECS) {
         await db.update(schema.markets).set({ status: "unresolvable" }).where(eq(schema.markets.pubkey, m.pubkey));
-        await logEvent("error", "resolve", `${m.name}: left unresolved (${res.reason})`, { ref: m.pubkey });
+        await logEvent("warn", "resolve", `${m.name}: waiting for a price (${reason}); retrying every minute`, { ref: m.pubkey });
+      } else if (now - m.endTs > LONG_WAIT_SECS && !longWaitLogged.has(m.pubkey)) {
+        longWaitLogged.add(m.pubkey);
+        await logEvent("error", "resolve", `${m.name}: no valid price 24 h after expiry (${reason}); still retrying`, { ref: m.pubkey });
       }
       continue; // never guess
     }
-    const side = res.sample.price > m.strike ? "yes" : "no";
+    const side = r.price > m.strike ? "yes" : "no";
     try {
       const sig = await sendOnce(conn, `resolve:${m.pubkey}`, "resolve_market", async () => {
         const acct = await ruky.pm.fetchMarket(market);
@@ -46,15 +60,18 @@ export async function runResolver(): Promise<void> {
         .set({
           status: "resolved",
           winningSide: winning,
-          resolveSampleId: res.sample.id,
-          resolvePrice: res.sample.price,
+          resolveSampleId: r.sampleId ?? null,
+          resolvePrice: r.price,
+          resolveSource: r.source,
+          resolveTs: r.publishTime,
           resolveSig: sig ?? m.resolveSig,
         })
         .where(eq(schema.markets.pubkey, m.pubkey));
+      lastTry.set(m.pubkey, 0);
       await logEvent(
         "info",
         "resolve",
-        `${m.name}: Pyth $${res.sample.price.toFixed(4)} at ${new Date(res.sample.publishTime * 1000).toISOString().slice(11, 19)} → ${winning.toUpperCase()} wins`,
+        `${m.name}: ${SOURCE_LABEL[r.source]} $${r.price.toFixed(4)} at ${hhmmss(r.publishTime)} → ${winning.toUpperCase()} wins`,
         { ref: m.pubkey, sig: sig ?? undefined },
       );
     } catch (e) {
@@ -126,6 +143,13 @@ export async function runReclaimer(): Promise<void> {
         );
       }
       await db.update(schema.markets).set({ status: "reclaimed", reclaimSig: sig }).where(eq(schema.markets.pubkey, m.pubkey));
+      if (sig) {
+        // That claim_winnings also cashed the demo book's winning hedges on this market.
+        await db
+          .update(schema.demoHedges)
+          .set({ claimSig: sig })
+          .where(and(eq(schema.demoHedges.market, m.pubkey), gt(schema.demoHedges.payout, 0n), isNull(schema.demoHedges.claimSig)));
+      }
       await logEvent("info", "reclaim", `${m.name}: seed and winnings recovered`, { ref: m.pubkey, sig: sig ?? undefined });
     } catch (e) {
       await logEvent("warn", "reclaim", `${m.name}: ${(e as Error).message}`, { ref: m.pubkey });

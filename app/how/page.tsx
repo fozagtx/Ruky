@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PRICE_CAP, SIGMA_PER_HOUR, SWAP_FEE, payoffSeries, plan } from "@/lib/hedge/math";
 import { PayoffChart } from "@/components/payoff-chart";
 import { PageHead, Slip, usd } from "@/components/ui";
@@ -13,7 +14,7 @@ const GUARDS = [
   ["Owner-only payouts", "The program sends winnings only to the owner's own mUSDC account. There is no other way out of the vault."],
   ["Stop any time", "Stop cover returns the unspent budget and any open hedge tokens to you, even while Ruky is paused."],
   ["Pause and breaker", "Three failed transactions in a row pause the program from the keeper key. Only the offline admin key can unpause."],
-  ["No guessing", "If no fresh, tight, Coinbase-consistent Pyth sample exists for the expiry minute, the market is left unresolved instead of guessed."],
+  ["No guessing", "If no fresh, tight, Coinbase-consistent Pyth sample exists for the expiry minute, Ruky uses Coinbase for that minute and labels the market with the source. With no price at all, the market waits and Ruky keeps retrying. It never guesses."],
 ];
 
 const fmt = (n: number) => n.toFixed(2);
@@ -78,8 +79,11 @@ export default function HowPage() {
           <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-soft">
             <li>Protection is partial and not guaranteed: it pays only if SOL ends past K at the period end.</li>
             <li>There is a short unhedged gap (about 30–60 s) between one expiry and the next buy.</li>
-            <li>Ruky&apos;s builder wallet creates and resolves its markets; every resolution links the Pyth sample it used.</li>
+            <li>Resolution is trusted, not enforced on-chain. pm-AMM has no oracle, so Ruky&apos;s builder wallet resolves its own markets from Pyth. Every resolution links the Pyth sample it used.</li>
             <li>Devnet only. mUSDC is test money.</li>
+            <li>
+              Every resolution, permission and failure is laid out on <Link href="/verify" className="tx">Verify</Link>.
+            </li>
           </ul>
         </div>
       </section>

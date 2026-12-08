@@ -19,5 +19,7 @@ services:
         sync: false
       - key: BUILDER_SECRET
         sync: false
+      - key: RPC_URL            # private devnet RPC (holds an API key); optional
+        sync: false
       - key: ADMIN_HALT_TOKEN
         generateValue: true

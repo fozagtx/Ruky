@@ -11,6 +11,7 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
       { label: "Live", href: "/live" },
       { label: "Markets", href: "/markets" },
       { label: "Traction", href: "/traction" },
+      { label: "Verify", href: "/verify" },
     ],
   },
   {
@@ -27,6 +28,7 @@ const COLS: { title: string; links: { label: string; href: string; ext?: boolean
       { label: "Ruky program", href: solscanAccount(RUKY_PROGRAM_ID.toBase58()), ext: true },
       { label: "pm-AMM program", href: solscanAccount(PM_AMM_PROGRAM_ID.toBase58()), ext: true },
       { label: "Pyth SOL/USD feed", href: solscanAccount(PYTH_SOL_USD_FEED.toBase58()), ext: true },
+      { label: "Source on GitHub", href: "https://github.com/fozagtx/Ruky", ext: true },
     ],
   },
 ];
@@ -68,7 +70,7 @@ export function SiteFooter() {
       <div className="border-t border-ink-line">
         <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 font-mono text-[12px] text-ink-mute sm:px-10 lg:px-14">
           <span>Devnet only. mUSDC is test money. Protection is partial and not guaranteed.</span>
-          <span>Hedges on pm-AMM · settled from <Pyth /></span>
+          <span>Hedges on pm-AMM · resolved by Ruky from <Pyth /></span>
         </div>
       </div>
     </footer>

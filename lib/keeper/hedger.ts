@@ -1,19 +1,22 @@
 import "server-only";
 import { PublicKey } from "@solana/web3.js";
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { ata, isLong, type CoverAccount } from "@/lib/solana/ruky-client";
 import { initialPriceBps, plan, stdDev } from "@/lib/hedge/math";
 import { quoteSwap } from "@/lib/hedge/pm-amm-helpers";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
-import { expiryFor, ensureMarket } from "./market-factory";
+import { ensureMarket } from "./market-factory";
+import { nextPeriodEnd } from "./schedule";
 import { freshSpot } from "./price-logger";
 import { sendOnce } from "./tx";
-import { allChainCovers, coverStrike, markClosed, syncCoverRow, toNum } from "./covers";
+import { allChainCovers, coverStrike, findOpenSig, markClosed, syncCoverRow, toNum } from "./covers";
 
 /** Covers whose last attempt was skipped, and when to retry. */
 const retryAt = new Map<string, number>();
+/** Covers whose open tx was looked up this process (one RPC scan each). */
+const openSigTried = new Set<string>();
 
 export function hedgeTarget(c: CoverAccount, spot: number) {
   const entry = toNum(c.entryPrice) / 1e6;
@@ -68,11 +71,29 @@ export async function runHedger(): Promise<void> {
 
   const chain = await allChainCovers();
   const onChain = new Set(chain.map((c) => c.publicKey.toBase58()));
-  const rows = await db.query.covers.findMany({ where: inArray(schema.covers.status, ["active", "stalled"]) });
+  const rows = await db.query.covers.findMany({
+    where: inArray(schema.covers.status, ["active", "stalled", "needs_attention"]),
+  });
   for (const r of rows) if (!onChain.has(r.pubkey)) await markClosed(r.pubkey);
 
   for (const { publicKey: cover, account: c } of chain) {
     await syncCoverRow(cover, c);
+  }
+  // Covers found on chain before the app recorded them: look up the tx that opened them.
+  const discovered = await db.query.covers.findMany({ where: eq(schema.covers.openSig, "discovered") });
+  for (const r of discovered) {
+    if (openSigTried.has(r.pubkey)) continue;
+    openSigTried.add(r.pubkey);
+    const sig = await findOpenSig(new PublicKey(r.pubkey)).catch(() => null);
+    if (sig) {
+      await db
+        .update(schema.covers)
+        .set({ openSig: sig })
+        .where(and(eq(schema.covers.pubkey, r.pubkey), eq(schema.covers.openSig, "discovered")));
+    }
+  }
+
+  for (const { publicKey: cover, account: c } of chain) {
     if (c.status.exhausted || !c.currentMarket.equals(PublicKey.default)) continue;
     if (c.periodsDone >= c.periodsTotal || c.budgetLeft.isZero()) continue;
     const key = cover.toBase58();
@@ -80,8 +101,14 @@ export async function runHedger(): Promise<void> {
 
     try {
       const t = hedgeTarget(c, spot);
-      const endTs = expiryFor(nowTs, c.periodSecs);
-      const market = await ensureMarket({ strike: t.strike, endTs, targetYesBps: t.yesBps, buyAtTs: nowTs + 20 });
+      const endTs = nextPeriodEnd(nowTs, c.periodSecs);
+      if (endTs > nowTs + c.periodSecs) {
+        // Short demo periods: the next batch is too far out for the program's
+        // `end_ts <= now + period` guard. Buy into it once it is in range.
+        retryAt.set(key, endTs - c.periodSecs);
+        continue;
+      }
+      const market = await ensureMarket({ strike: t.strike, endTs, targetYesBps: t.yesBps, buyAtTs: nowTs + 20, owner: "cover" });
       if (!market) {
         retryAt.set(key, nowTs + 60);
         continue;

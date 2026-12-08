@@ -98,7 +98,7 @@ export default async function LivePage() {
                 <table className="w-full min-w-[640px] text-left font-mono text-[13px]">
                   <thead className="text-ink-soft">
                     <tr className="border-b border-ink-line">
-                      {["Side", "Entry → exit", "Hedge paid", "Net P&L", "Opened"].map((x) => (
+                      {["Side", "Entry → exit", "Hedge paid", "Net P&L", "Opened (GMT)"].map((x) => (
                         <th key={x} className="px-4 py-3 font-normal">{x}</th>
                       ))}
                     </tr>
@@ -110,7 +110,20 @@ export default async function LivePage() {
                         <tr key={p.id} className="border-b border-ink-line/60 last:border-0">
                           <td className="px-4 py-3">{p.side}</td>
                           <td className="px-4 py-3">{usd(p.entry)} → {p.exit != null ? usd(p.exit) : "-"}</td>
-                          <td className="px-4 py-3">{h?.payout && h.payout > 0n ? <span className="text-payout">{usdc(h.payout)}</span> : "0.00"}</td>
+                          <td className="px-4 py-3">
+                            {h?.payout && h.payout > 0n ? (
+                              <>
+                                <span className="text-payout">{usdc(h.payout)}</span> · <Tx sig={h.claimSig} label="claim" />
+                              </>
+                            ) : h?.payout === 0n ? (
+                              "0.00"
+                            ) : p.exit == null ? (
+                              "waiting for a price"
+                            ) : (
+                              "0.00"
+                            )}
+                            {h ? <> · <Tx sig={h.txSig} label="swap" /></> : null}
+                          </td>
                           <td className={`px-4 py-3 ${p.pnl != null && p.pnl < 0 ? "text-error" : ""}`}>
                             {p.pnl != null ? `${p.pnl >= 0 ? "+" : ""}${p.pnl.toFixed(2)}` : "-"}
                           </td>
@@ -135,6 +148,9 @@ export default async function LivePage() {
                   <span className="text-ink-mute">{clock(e.ts)}</span>
                   <span className={e.level === "error" ? "text-error" : e.type === "payout" ? "text-payout" : "text-ink"}>
                     <span className="text-ink-mute">{e.type}</span> {e.message}
+                    {e.repeatCount > 1 ? (
+                      <span className="text-ink-mute" title={e.lastTs ? `last at ${clock(e.lastTs)} UTC` : undefined}> ×{e.repeatCount}</span>
+                    ) : null}
                     {e.sig ? <> · <Tx sig={e.sig} label="tx" /></> : null}
                   </span>
                 </li>

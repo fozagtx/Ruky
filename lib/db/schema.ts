@@ -32,7 +32,11 @@ export const covers = pgTable(
     coverPct: doublePrecision("cover_pct").notNull(),
     strike: doublePrecision("strike").notNull(),
     venue: text("venue"),
-    status: text("status", { enum: ["active", "exhausted", "closed", "stalled"] }).notNull().default("active"),
+    status: text("status", { enum: ["active", "exhausted", "closed", "stalled", "needs_attention"] })
+      .notNull()
+      .default("active"),
+    /** Why the keeper set `stalled` or `needs_attention`. */
+    lastError: text("last_error"),
     openSig: text("open_sig").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -55,6 +59,9 @@ export const markets = pgTable(
     winningSide: text("winning_side", { enum: ["yes", "no"] }),
     resolveSampleId: bigint("resolve_sample_id", { mode: "number" }),
     resolvePrice: doublePrecision("resolve_price"),
+    /** Which rule step gave the resolution price, and that price's timestamp. */
+    resolveSource: text("resolve_source", { enum: ["pyth", "coinbase_logged", "coinbase_candle"] }),
+    resolveTs: integer("resolve_ts"),
     initSig: text("init_sig"),
     seedSig: text("seed_sig"),
     resolveSig: text("resolve_sig"),
@@ -77,7 +84,7 @@ export const hedges = pgTable(
     buySig: text("buy_sig").notNull(),
     payout: raw("payout"),
     claimSig: text("claim_sig"),
-    status: text("status", { enum: ["open", "won", "lost", "returned"] }).notNull().default("open"),
+    status: text("status", { enum: ["open", "won", "lost", "returned", "unresolved"] }).notNull().default("open"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
@@ -141,6 +148,9 @@ export const events = pgTable(
     ref: text("ref"),
     sig: text("sig"),
     ts: timestamp("ts", { withTimezone: true }).notNull().defaultNow(),
+    /** The same event again within 10 minutes bumps this instead of adding a row. */
+    repeatCount: integer("repeat_count").notNull().default(1),
+    lastTs: timestamp("last_ts", { withTimezone: true }),
   },
   (t) => ({ tsIdx: index("events_ts_idx").on(t.ts) }),
 );

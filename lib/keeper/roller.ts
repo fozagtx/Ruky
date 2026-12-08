@@ -8,15 +8,17 @@ import { quoteSwap } from "@/lib/hedge/pm-amm-helpers";
 import { keeperEnv } from "./env";
 import { logEvent } from "./events";
 import { ensureMarket } from "./market-factory";
+import { ROLL_DELAY_SECS, rollDecision } from "./schedule";
+import { recordStepError } from "./state";
 import { freshSpot } from "./price-logger";
 import { sendOnce } from "./tx";
-import { allChainCovers, syncCoverRow } from "./covers";
+import { allChainCovers, setCoverState, syncCoverRow } from "./covers";
 import { hedgeTarget, recordHedge } from "./hedger";
 
-/** Create the next period's market this long before the current one expires. */
-const PRECREATE_LEAD_SECS = 90;
-/** Expected delay between expiry and the roll (resolution + confirmation). */
-const ROLL_DELAY_SECS = 30;
+/** After this many errors in a row on one cover, mark it and skip it for a while. */
+const MAX_COVER_FAILURES = 3;
+const COVER_BACKOFF_SECS = 600;
+const failures = new Map<string, { n: number; until: number }>();
 
 const hasMorePeriods = (c: CoverAccount) =>
   c.periodsDone < c.periodsTotal && !c.budgetLeft.isZero();
@@ -48,41 +50,72 @@ export async function runRoller(): Promise<void> {
   for (const { publicKey: cover, account: c } of await allChainCovers()) {
     if (c.currentMarket.equals(PublicKey.default)) continue;
     const key = cover.toBase58();
+    const f = failures.get(key);
+    if (f && f.until > now) continue;
     const mKey = c.currentMarket.toBase58();
     const row = await db.query.markets.findFirst({ where: eq(schema.markets.pubkey, mKey) });
     if (!row) continue;
-    const nextEnd = row.endTs + c.periodSecs;
 
     try {
-      // 1) Pre-create the next market shortly before expiry.
-      if (hasMorePeriods(c) && spot !== null && now >= row.endTs - PRECREATE_LEAD_SECS) {
-        const t = hedgeTarget(c, spot);
-        await ensureMarket({ strike: t.strike, endTs: nextEnd, targetYesBps: t.yesBps, buyAtTs: row.endTs + ROLL_DELAY_SECS });
-      }
+      const d = rollDecision(row, { periodSecs: c.periodSecs, hasMore: hasMorePeriods(c) }, now);
 
-      if (row.status === "unresolvable") {
-        await db.update(schema.covers).set({ status: "stalled" }).where(eq(schema.covers.pubkey, key));
+      if (d.action === "stall") {
+        // No valid price for this period yet. The resolver keeps trying; nothing to create.
+        await setCoverState(key, "stalled", "market has no valid price yet");
+        await db
+          .update(schema.hedges)
+          .set({ status: "unresolved" })
+          .where(and(eq(schema.hedges.cover, key), eq(schema.hedges.market, mKey), eq(schema.hedges.status, "open")));
+        failures.delete(key);
         continue;
       }
-      if (row.status !== "resolved" && row.status !== "reclaimed") continue;
 
-      // 2) Market resolved: claim, pay the owner, and roll if possible.
-      const next = hasMorePeriods(c)
-        ? await db.query.markets.findFirst({
-            where: and(eq(schema.markets.strike, row.strike), eq(schema.markets.endTs, nextEnd), eq(schema.markets.status, "live")),
-          })
-        : undefined;
+      if (d.action === "precreate") {
+        // Its own try: a failure here must never block settlement.
+        if (spot !== null) {
+          try {
+            const t = hedgeTarget(c, spot);
+            await ensureMarket({
+              strike: t.strike,
+              endTs: d.nextEnd,
+              targetYesBps: t.yesBps,
+              buyAtTs: row.endTs + ROLL_DELAY_SECS,
+              owner: "cover",
+            });
+          } catch (e) {
+            recordStepError("roll", `precreate ${key.slice(0, 4)}: ${(e as Error).message}`);
+          }
+        }
+        continue;
+      }
+      if (d.action !== "settle") continue;
+
+      // Market resolved: claim, pay the owner, and roll into the next batch if possible.
+      const nextEnd = d.nextEnd;
+      const t = spot !== null ? hedgeTarget(c, spot) : null;
+      const canRoll = hasMorePeriods(c) && t !== null && nextEnd <= now + c.periodSecs;
+      let next: typeof row | undefined;
+      if (canRoll && t) {
+        try {
+          await ensureMarket({ strike: t.strike, endTs: nextEnd, targetYesBps: t.yesBps, buyAtTs: now + ROLL_DELAY_SECS, owner: "cover" });
+        } catch (e) {
+          recordStepError("roll", `next market ${key.slice(0, 4)}: ${(e as Error).message}`);
+        }
+        next = await db.query.markets.findFirst({
+          where: and(eq(schema.markets.strike, t.strike), eq(schema.markets.endTs, nextEnd), eq(schema.markets.status, "live")),
+        });
+      }
 
       let sig: string | null = null;
-      if (next && spot !== null && nextEnd > now) {
-        const t = hedgeTarget(c, spot);
+      if (next && t && nextEnd > now) {
         const nm = await ruky.fetchMarket(new PublicKey(next.pubkey));
         const maxIn = BigInt(c.perPeriodCap.toString()) < BigInt(c.budgetLeft.toString())
           ? BigInt(c.perPeriodCap.toString())
           : BigInt(c.budgetLeft.toString());
+        const nextPk = new PublicKey(next.pubkey);
         const build = async (amountIn: bigint, minOut: bigint) => [
           ownerAtaIx(c.owner),
-          ...(await ruky.ixClaimAndRoll({ keeper: keeper.publicKey, cover, newMarket: new PublicKey(next.pubkey), amountIn, minOut })),
+          ...(await ruky.ixClaimAndRoll({ keeper: keeper.publicKey, cover, newMarket: nextPk, amountIn, minOut })),
         ];
         const { quote, reason } = await quoteSwap({
           conn,
@@ -108,6 +141,7 @@ export async function runRoller(): Promise<void> {
       }
       if (!sig) {
         // Last period, no next market, or the next hedge isn't affordable: settle only.
+        // The hedger buys the next period's hedge afterwards if there is one.
         sig = await sendOnce(conn, `settle:${key}:${mKey}`, "settle_hedge", async () => {
           const fresh = await ruky.fetchCover(cover);
           if (!fresh || !fresh.currentMarket.equals(c.currentMarket)) return null;
@@ -126,9 +160,20 @@ export async function runRoller(): Promise<void> {
         } else {
           await syncCoverRow(cover, after);
         }
+        if (!after.status.exhausted) await setCoverState(key, "active", null);
       }
+      failures.delete(key);
     } catch (e) {
-      await logEvent("error", "roll", `${(e as Error).message}`, { ref: key });
+      const msg = (e as Error).message;
+      recordStepError("roll", `${key.slice(0, 4)}: ${msg}`);
+      const n = (failures.get(key)?.n ?? 0) + 1;
+      if (n >= MAX_COVER_FAILURES) {
+        failures.set(key, { n, until: now + COVER_BACKOFF_SECS });
+        await setCoverState(key, "needs_attention", msg.slice(0, 300));
+        await logEvent("error", "roll", `${n} errors in a row; retrying in ${COVER_BACKOFF_SECS / 60} min: ${msg}`, { ref: key });
+      } else {
+        failures.set(key, { n, until: 0 });
+      }
     }
   }
 }
