@@ -11,15 +11,15 @@ importers:
       '@anchor-lang/core':
         specifier: ^1.2.2
         version: 1.2.2(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
-      '@fontsource/instrument-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@fontsource/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/silkscreen':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/volkhov':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@pm-amm/sdk':
         specifier: 0.2.0
         version: 0.2.0(@anchor-lang/core@1.2.2(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(@solana/spl-token@0.4.15(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0))(@solana/web3.js@1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0))
@@ -759,14 +759,14 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/instrument-sans@5.3.0':
-    resolution: {integrity: sha512-QwXc4hb/px3XvSPS2CPAOgey8nyrQFxgxrmXQQ+pN+P51hKdAcchxpg8rSbjANFfPu6VKXhDqkVDucXMZ9CM5g==}
-
   '@fontsource/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
 
   '@fontsource/silkscreen@5.3.0':
     resolution: {integrity: sha512-M1NQ3LQH0LFNvyFPd/piHEGMImPPtpLglNnLC6Vdcq9kL0jNIOtTQmksAWCc4enbDnw1OnIpZtjNEfRqYm/QmA==}
+
+  '@fontsource/volkhov@5.3.1':
+    resolution: {integrity: sha512-JIUs0mBlLTVzBoD43fQkpjOvB3QyG4vq6Aby4WdVUuASAWF8AMMMOSNcq582LQUl+IoSjVy+8sFPdQhLHDQvqw==}
 
   '@hcaptcha/loader@2.4.2':
     resolution: {integrity: sha512-+Pf0Vin6iJlJj5u/mq6XMgbJT1mi/Sg5LWHxxqO4YHt2YvdZgecp5V2sbC6vRaNPJUqQGk2HOu1K/i12mqs5vw==}
@@ -5414,11 +5414,11 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/instrument-sans@5.3.0': {}
-
   '@fontsource/jetbrains-mono@5.3.0': {}
 
   '@fontsource/silkscreen@5.3.0': {}
+
+  '@fontsource/volkhov@5.3.1': {}
 
   '@hcaptcha/loader@2.4.2': {}
 

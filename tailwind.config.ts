@@ -15,7 +15,7 @@ const config: Config = {
         amber: { soft: "#F3DFBF", line: "#E2B87A" },
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "Georgia", "serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         badge: ["var(--font-badge)", "monospace"],
       },

@@ -72,7 +72,7 @@ function WalletPill({ compact = false }: { compact?: boolean }) {
         onClick={showWallet}
         className="whitespace-nowrap rounded-full border border-ink bg-ink px-3 py-1 font-mono text-[12px] text-cream hover:bg-[#2b2822]"
       >
-        {kind === "test" ? "Test wallet" : "Sign in"}
+        {kind === "test" ? "Test wallet" : "Open app"}
       </button>
     );
   return (
@@ -92,6 +92,8 @@ function WalletPill({ compact = false }: { compact?: boolean }) {
 function Logo() {
   return (
     <Link href="/" aria-label="ruky home" className="flex shrink-0 items-center gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="" width={30} height={28} className="h-[28px] w-auto" />
       <span className="font-sans text-[24px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
       <span className="hidden sm:inline-flex">
         <Badge>DEVNET</Badge>

@@ -30,6 +30,7 @@ import {
 import { recordCover } from "@/app/actions";
 import { markCoverClosed } from "@/app/c/[pubkey]/actions";
 import { WalletSheet } from "./wallet-sheet";
+import { PRIVY_APP_ID } from "@/lib/client/privy";
 
 const MODE_KEY = "ruky-wallet-mode";
 const RETURN_KEYS = [RETURN_PARAM, "data", "nonce", "errorCode", "errorMessage", "phantom_encryption_public_key", "solflare_encryption_public_key"];
@@ -111,6 +112,10 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(MODE_KEY, "test");
         setTestChosen(true);
       },
+      leaveTest: () => {
+        localStorage.removeItem(MODE_KEY);
+        setTestChosen(false);
+      },
       deeplink,
       connectDeeplink: (w) => startConnect(w),
       forgetDeeplink: () => {
@@ -131,7 +136,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
 
   return (
     <ConnectionProvider endpoint={config.rpcUrl}>
-      <WalletProvider wallets={wallets} autoConnect onError={onError} localStorageKey="ruky-wallet-name">
+      <WalletProvider wallets={wallets} autoConnect={!PRIVY_APP_ID} onError={onError} localStorageKey="ruky-wallet-name">
         <WalletUiContext.Provider value={ui}>
           {children}
           {open ? <WalletSheet error={error} /> : null}

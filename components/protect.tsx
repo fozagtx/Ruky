@@ -170,9 +170,18 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     if (wallet.ready) {
       setPendingOpen(false);
       void open();
-    } else if (!walletUi.open) setPendingOpen(false); // sheet closed without choosing
+      return;
+    }
+    // Privy's own window has no open flag Ruky can see, so give up after a while.
+    // Ruky's own sheet (Privy off) tells us when it closes without a choice.
+    if (!wallet.privyOn) {
+      if (!walletUi.open) setPendingOpen(false);
+      return;
+    }
+    const t = setTimeout(() => setPendingOpen(false), 180_000);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingOpen, wallet.ready, walletUi.open]);
+  }, [pendingOpen, wallet.ready, wallet.privyOn, walletUi.open]);
 
   async function open() {
     if (!quote || !input) return;
@@ -364,6 +373,23 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         >
           {busy ?? (crash ? "Insure my SOL · sign once" : "Open cover · sign once")}
         </button>
+        {!wallet.ready && !busy ? (
+          <p className="mt-3 text-center font-mono text-[13px] leading-relaxed text-ink-soft">
+            Just trying it?{" "}
+            <button
+              type="button"
+              className="link"
+              disabled={!quote || !input}
+              onClick={() => {
+                walletUi.chooseTest();
+                setPendingOpen(true);
+              }}
+            >
+              Use a test wallet
+            </button>
+            . Nothing to install.
+          </p>
+        ) : null}
         {capHit ? (
           <p className="mt-4 font-mono text-[12px] uppercase tracking-[0.06em] text-error">
             Hedge price above 0.80. Try a longer period or less cover

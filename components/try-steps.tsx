@@ -135,26 +135,22 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-3">
-            {wallet.emailLogin ? (
-              <button type="button" className="btn-ink px-5 py-2.5 text-[15px]" disabled={wallet.emailPending} onClick={() => wallet.emailLogin?.()}>
-                {wallet.emailPending ? "Making your wallet…" : "Sign in with email"}
-              </button>
-            ) : null}
+            <button type="button" className="btn-ink px-5 py-2.5 text-[15px]" disabled={wallet.signingIn} onClick={() => wallet.showWallet()}>
+              {wallet.signingIn ? "Making your wallet…" : wallet.privyOn ? "Open app" : "Sign in"}
+            </button>
             <button
               type="button"
-              className={
-                wallet.emailLogin
-                  ? "rounded-[6px] border border-ink bg-cream px-5 py-2.5 font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
-                  : "btn-ink px-5 py-2.5 text-[15px]"
-              }
+              className="rounded-[6px] border border-ink bg-cream px-5 py-2.5 font-mono text-[15px] text-ink transition-colors hover:bg-ink hover:text-cream"
               disabled={fundBusy}
               onClick={() => fund(true)}
             >
-              {fundBusy ? "Creating and funding…" : "Create a test wallet"}
+              {fundBusy ? "Creating and funding…" : "Use a test wallet"}
             </button>
-            <button type="button" className="link self-center font-mono text-[14px]" onClick={() => wallet.showWallet()}>
-              Use a wallet you have
-            </button>
+            <p className="w-full font-mono text-[12px] leading-relaxed text-ink-soft">
+              {wallet.privyOn
+                ? "Open app: continue with Google, email, or a Solana wallet you have. A test wallet is the fastest: nothing to install."
+                : "Sign in with a Solana wallet you have, or use a test wallet: nothing to install."}
+            </p>
           </div>
         )}
         <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">
