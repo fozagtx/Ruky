@@ -173,7 +173,7 @@ function CoverPreview({ ex }: { ex: HeroExample }) {
           Ruky pays you <span className="tabular-nums">{num2(ex.pays)}</span> mUSDC
         </p>
         <p className="mt-2 text-[14px] leading-snug text-ink-soft">
-          That is your loss down to the line, 3% under your entry of {usd2(ex.entry)}. The cover costs about {num2(ex.cost)} mUSDC a period, and renews by itself.
+          That is your loss down to the line, {((1 - ex.line / ex.entry) * 100).toFixed(1)}% under an entry of {usd2(ex.entry)}. The cover costs about {num2(ex.cost)} mUSDC a period, and renews by itself.
         </p>
 
         <div className="mt-6 grid grid-cols-6 gap-1.5 sm:gap-2" role="list" aria-label="Six 4-hour periods of one cover">
