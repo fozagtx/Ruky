@@ -275,7 +275,7 @@ const FAQ: [string, string][] = [
   ["How much of my loss does it cover?", "Your loss down to the line, as a fixed amount set when you open. The 4-hour line is 3% from your entry and the 24-hour line is 10%, and the line stays the same every period. A drop that stops short of the line pays nothing, and a drop far past it still pays the same fixed amount. You can cover 25 to 100% of it. The hourly hedge under Adjust works from a reference stop instead."],
   ["Who decides the outcome at expiry?", "Ruky does, from Pyth. pm-AMM has no oracle: whoever creates a market resolves it, and Ruky creates its own. Ruky uses the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no Pyth sample qualifies, Ruky uses Coinbase for that minute and says so on the market. With no price at all, the market waits; Ruky never guesses. Nothing on-chain enforces this, so each resolution shows the price and source it used for you to check."],
   ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
-  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Sign in with your email, use your own wallet set to devnet, or use a test wallet kept in this browser. If it has no test money, Ruky gets some for it when you open a cover."],
+  ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Sign in with your email, use your own wallet set to devnet, or use a test wallet kept in this browser. Ruky adds test money to your wallet as soon as you sign in."],
 ];
 
 export function Faq({ id = "faq" }: { id?: string }) {

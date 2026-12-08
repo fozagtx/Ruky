@@ -163,7 +163,7 @@ export function SellProtection({ batch, onDone }: { batch: BatchJson; onDone?: (
           <button type="button" className="btn-ink mt-5 h-[60px] w-full text-[17px]" disabled={!quote || !valid || !!busy} onClick={sell}>
             {busy ?? "Sell protection · sign once"}
           </button>
-          <p className="mt-3 font-mono text-[12px] text-ink-soft">Devnet. Test wallets get mUSDC from the faucet on first use.</p>
+          <p className="mt-3 font-mono text-[12px] text-ink-soft">Devnet. Ruky adds test mUSDC to your wallet when you sign in.</p>
           {err ? <p className="mt-3 font-mono text-[13px] text-error">{err}</p> : null}
           {done ? (
             <p className="mt-4 rounded-[6px] border border-violet px-4 py-3 font-mono text-[13px]">

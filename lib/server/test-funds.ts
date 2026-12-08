@@ -10,9 +10,9 @@ import { logEvent } from "@/lib/keeper/events";
 import { sendOnce } from "@/lib/keeper/tx";
 
 /**
- * Backup faucet. The pm-AMM devnet faucet has a daily cap; when it is dry, the
- * builder wallet sends a visitor's wallet just enough devnet SOL and mUSDC to
- * open the cover they asked for. Limits are in config.testFunds.
+ * Test money. The builder wallet sends a visitor's wallet just enough devnet SOL and
+ * mUSDC to open covers, as soon as they sign in. (The pm-AMM devnet faucet is switched
+ * off, so this is the main source.) Limits are in config.testFunds.
  */
 const EVENT = "test-funds";
 const DAY_MS = 86_400_000;
@@ -71,13 +71,14 @@ export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | 
     if (usdcGap > cfg.maxUsdcPerWallet) {
       return {
         ok: false,
-        error: `This cover needs ${fmt(needUsdc)} mUSDC; backup test money covers up to ${fmt(cfg.maxUsdcPerWallet)}. Lower the size or the number of periods.`,
+        error: `This cover needs ${fmt(needUsdc)} mUSDC; test money covers up to ${fmt(cfg.maxUsdcPerWallet)}. Lower the size or the number of periods.`,
       };
     }
 
-    if ((await claimsSince(wallet.toBase58())) > 0) return { ok: false, error: "This wallet already got backup test money today." };
-    if ((await claimsSince()) >= cfg.claimsPerDay) return { ok: false, error: "Ruky's backup test money is used up for today." };
-    if (ip && ipClaims(ip).length >= cfg.claimsPerIpPerDay) return { ok: false, error: `Backup test money is limited to ${cfg.claimsPerIpPerDay} wallets per visitor per day.` };
+    const [walletClaims, dayClaims] = await Promise.all([claimsSince(wallet.toBase58()), claimsSince()]);
+    if (walletClaims > 0) return { ok: false, error: "This wallet already got test money today." };
+    if (dayClaims >= cfg.claimsPerDay) return { ok: false, error: "Ruky's test money is used up for today." };
+    if (ip && ipClaims(ip).length >= cfg.claimsPerIpPerDay) return { ok: false, error: `Test money is limited to ${cfg.claimsPerIpPerDay} wallets per visitor per day.` };
 
     const usdcRaw = BigInt(Math.round(usdcGap * 1e6));
     const lamportsOut = Math.round(solGap * LAMPORTS_PER_SOL);
@@ -87,7 +88,7 @@ export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | 
     ]);
     // Never dip into what the keeper needs to create and seed markets.
     if (bUsdc - usdcRaw < BigInt(Math.round(cfg.builderReserveUsdc * 1e6)) || bSol - lamportsOut < cfg.builderReserveSol * LAMPORTS_PER_SOL) {
-      return { ok: false, error: "Ruky's backup test money is low right now." };
+      return { ok: false, error: "Ruky's test money is low right now." };
     }
 
     const sig = await sendOnce(
@@ -113,7 +114,7 @@ export function sendTestFunds(walletStr: string, needUsdc: number, ip: string | 
     await logEvent(
       "info",
       EVENT,
-      `pm-AMM faucet dry: sent ${fmt(usdcGap)} mUSDC + ${(lamportsOut / LAMPORTS_PER_SOL).toFixed(3)} SOL devnet test money to ${wallet.toBase58().slice(0, 4)}…${wallet.toBase58().slice(-3)}`,
+      `sent ${fmt(usdcGap)} mUSDC + ${(lamportsOut / LAMPORTS_PER_SOL).toFixed(3)} SOL devnet test money to ${wallet.toBase58().slice(0, 4)}…${wallet.toBase58().slice(-3)}`,
       { ref: wallet.toBase58(), sig: sig ?? undefined },
     );
     return { ok: true, sig };

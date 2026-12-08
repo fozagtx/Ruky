@@ -262,7 +262,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                 ) : w.signingIn ? (
                   <p className="text-ink-soft">Making your wallet…</p>
                 ) : (
-                  <p className="text-ink-soft">Created when you open your first cover.</p>
+                  <p className="text-ink-soft">Made when you choose the test wallet.</p>
                 )}
               </div>
 
@@ -317,7 +317,7 @@ export function WalletSheet({ error }: { error: string | null }) {
           )}
 
           <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
-            Ruky runs on Solana devnet with test money only. Ruky tops up your wallet with test money when you open a cover.
+            Ruky runs on Solana devnet with test money only. Ruky adds test money to your wallet as soon as you sign in.
           </p>
         </div>
       </div>

@@ -1,0 +1,38 @@
+/**
+ * The test money a visitor gets the moment they sign in, so their first cover opens in seconds
+ * instead of waiting on a top-up at the click. Pure, so it is unit-tested (tests/unit/welcome.test.ts).
+ */
+
+/** Enough mUSDC for a first cover on about $3,000 of SOL (a $1,000 cover budgets roughly 10 to 15). */
+export const WELCOME_USDC = 50;
+/** SOL for rent and fees. Matches MIN_SOL in burner.ts. */
+export const WELCOME_MIN_SOL = 0.008;
+
+export interface Funds {
+  sol: number;
+  usdc: number;
+}
+
+/** Does this wallet need the welcome top-up? Also true when the wallet has none yet. */
+export function needsWelcome(b: Funds | null): boolean {
+  if (!b) return true;
+  return b.usdc < WELCOME_USDC || b.sol < WELCOME_MIN_SOL;
+}
+
+/**
+ * Should a failed welcome top-up be shown? A returning visitor who spent most of the money and is
+ * turned away by the one-top-up-a-day limit still has enough for a small cover: say nothing.
+ * Someone who truly cannot open a cover is told, plainly.
+ */
+export function welcomeFailureMatters(b: Funds | null): boolean {
+  if (!b) return true;
+  return b.usdc < 5 || b.sol < WELCOME_MIN_SOL;
+}
+
+export type WelcomeToast = { kind: "working" } | { kind: "done"; usdc: number } | { kind: "failed"; detail: string };
+
+export function welcomeText(t: WelcomeToast): string {
+  if (t.kind === "working") return "Adding test money to your wallet…";
+  if (t.kind === "done") return `Test money added: ${t.usdc.toFixed(2)} mUSDC. You can open a cover now.`;
+  return t.detail.trim() || "Couldn't add test money. Try again in a minute.";
+}

@@ -158,7 +158,7 @@ export function BackBatch({ batch, onDone }: { batch: BatchJson; onDone?: () => 
             {busy ?? "Back this batch"}
           </button>
           <p className="mt-3 font-mono text-[12px] text-ink-soft">
-            One deposit per market{split && split.length > 1 ? `, so ${split.length} signatures with your own wallet` : ""}. Devnet. Test wallets get mUSDC from the faucet on first use.
+            One deposit per market{split && split.length > 1 ? `, so ${split.length} signatures with your own wallet` : ""}. Devnet. Ruky adds test mUSDC to your wallet when you sign in.
           </p>
           {err ? <p className="mt-3 font-mono text-[13px] text-error">{err}</p> : null}
           {sigs.length ? (
