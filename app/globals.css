@@ -4,8 +4,8 @@
 
 :root {
   color-scheme: light;
-  /* Self-hosted via @fontsource (imported in app/layout.tsx). */
-  --font-sans: "Instrument Sans";
+  /* Self-hosted via @fontsource (imported in app/layout.tsx). Volkhov is Google Fonts' Volkhov 400/700, normal and italic. */
+  --font-sans: "Volkhov";
   --font-mono: "JetBrains Mono";
   --font-badge: "Silkscreen";
 }
