@@ -2,7 +2,9 @@
 
 # Ruky
 
-Ruky is crash cover for SOL. If SOL falls 3% in the next 4 hours, or 10% in the next 24, Ruky pays you the loss down to that line. The payout is settled from Pyth on a pm-AMM prediction market, with no claim to file. You fund a cover budget once. Ruky's on-chain vault buys the cover every period and renews it until you stop it or the budget runs out. It works for SOL you hold in any wallet and for a long perp on any venue; shorts get the mirror, paid on a spike.
+**Crash cover for SOL: if SOL ends the next 4 hours about 3% down, Ruky pays you the loss.**
+
+Ruky is crash cover for SOL. If SOL ends the next 4 hours about 3% down, or the next 24 about 10% down, Ruky pays you the loss down to that line. The payout is settled from Pyth on a pm-AMM prediction market, with no claim to file. You fund a cover budget once. Ruky's on-chain vault buys the cover every period and renews it until you stop it or the budget runs out. It works for SOL you hold in any wallet and for a long perp on any venue; shorts get the mirror, paid on a spike.
 
 On the other side, anyone can **back a batch** and be the insurer: their mUSDC becomes liquidity in the markets the covers buy from. They earn when SOL holds, and deeper liquidity makes cover cheaper.
 
@@ -261,7 +263,7 @@ pnpm tsx scripts/e2e-devnet.ts --period 600 --periods 2   # real devnet cover, c
 
 The end-to-end script opens a real cover and watches the keeper buy, resolve, pay and roll. It then closes the cover and checks that the owner got back exactly `budget - premiums + payouts`. It takes about 25 minutes with 10-minute periods.
 
-Spending guards and the demo period are set in `lib/config.ts`, not in the environment: `seedUsdc` (50 mUSDC per market), `maxLockedSeedUsdc` (800 mUSDC locked as seed at once), `maxMarketsPerHour`, and `demoPeriodSecs` (3600: the demo book opens a pair every hour, because each market costs the builder about 0.032 SOL of rent that pm-AMM never refunds).
+Spending guards and the demo period are set in `lib/config.ts`, not in the environment: `seedUsdc` (50 mUSDC per market), `maxLockedSeedUsdc` (1,500 mUSDC locked as seed at once, so about five crash-cover markets of 250), `maxMarketsPerHour`, and `demoPeriodSecs` (3600: the demo book opens a pair every hour, because each market costs the builder about 0.032 SOL of rent that pm-AMM never refunds).
 
 ---
 

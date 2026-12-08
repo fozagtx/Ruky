@@ -21,7 +21,7 @@ export default async function UnderwritePage() {
   const settled = all.filter((b) => b.state === "settled").slice(0, 20);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       <Refresh />
       <PageHead
         eyebrow="Earn"
@@ -85,7 +85,7 @@ export default async function UnderwritePage() {
 function SettledRow({ b }: { b: Batch }) {
   const paid = b.rebates.reduce((a, r) => a + r.amount, 0n);
   return (
-    <tr className="border-b border-ink-line/60 align-top last:border-0">
+    <tr className="border-b border-ink/10 align-top last:border-0">
       <td className="px-4 py-3">
         <Link className="tx" href={`/underwrite/${b.endTs}`}>
           {new Date(b.endTs * 1000).toISOString().slice(5, 10)} {hhmm(b.endTs)}

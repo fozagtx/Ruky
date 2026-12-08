@@ -1,18 +1,23 @@
 import type { Config } from "tailwindcss";
 
-// Tokens from docs/brand/SPEC.md. Light only.
+// Tokens from docs/brand/SPEC.md, light and dark.
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        greige: "#E2DACA",
-        cream: "#F2ECE0",
-        ink: { DEFAULT: "#15130F", soft: "#15130FB3", mute: "#15130F80", line: "#15130F26" },
-        violet: { DEFAULT: "#5B47E0", soft: "#5B47E033" },
-        payout: "#17794A",
-        error: "#B8301F",
-        amber: { soft: "#F3DFBF", line: "#E2B87A" },
+        // Theme colors are CSS variables (app/globals.css), so light and dark share one set of class names.
+        greige: "rgb(var(--greige) / <alpha-value>)",
+        cream: "rgb(var(--cream) / <alpha-value>)",
+        ink: { DEFAULT: "rgb(var(--ink) / <alpha-value>)", soft: "rgb(var(--ink) / 0.7)", mute: "rgb(var(--ink) / 0.72)", line: "rgb(var(--ink) / 0.15)" },
+        violet: { DEFAULT: "rgb(var(--violet) / <alpha-value>)", soft: "rgb(var(--violet) / 0.2)" },
+        payout: "rgb(var(--payout) / <alpha-value>)",
+        error: "rgb(var(--error) / <alpha-value>)",
+        amber: { soft: "rgb(var(--amber-soft) / <alpha-value>)", line: "rgb(var(--amber-line) / <alpha-value>)" },
+        // Fixed in both themes: text and pills that sit on the pyramids picture.
+        field: "rgb(var(--field) / <alpha-value>)",
+        paper: "rgb(242 236 224 / <alpha-value>)",
+        night: "rgb(21 19 15 / <alpha-value>)",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "Georgia", "serif"],

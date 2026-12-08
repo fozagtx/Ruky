@@ -123,7 +123,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                   className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
                 >
                   <span>Open app</span>
-                  <span className="text-[12px] text-cream/70">
+                  <span className="text-[12px] text-cream/80">
                     {w.signingIn ? "Making your wallet…" : !w.privyReady ? "Loading…" : "Google · email · wallet →"}
                   </span>
                 </button>
@@ -140,7 +140,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                       className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
                     >
                       <span>{DEEPLINK_WALLETS[wl].name}</span>
-                      <span className="text-[12px] text-cream/70">{leaving === wl ? "Opening…" : "opens the app →"}</span>
+                      <span className="text-[12px] text-cream/80">{leaving === wl ? "Opening…" : "opens the app →"}</span>
                     </button>
                   ))}
                   <p className="pt-1 font-mono text-[12px] leading-relaxed text-ink-mute">
@@ -185,7 +185,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                         type="button"
                         disabled={ext.connecting}
                         onClick={() => pick(x.adapter.name)}
-                        className="flex w-full items-center gap-3 rounded-[8px] border border-ink-line bg-white/50 px-4 py-3 text-left transition-colors hover:border-ink disabled:opacity-60"
+                        className="flex w-full items-center gap-3 rounded-[8px] border border-ink-line bg-field/50 px-4 py-3 text-left transition-colors hover:border-ink disabled:opacity-60"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={x.adapter.icon} alt="" width={28} height={28} className="h-7 w-7 rounded-[6px]" />
@@ -248,7 +248,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                 </div>
               </div>
 
-              <div className="rounded-[8px] border border-ink-line bg-white/50 px-4 py-3 font-mono text-[13px] leading-relaxed">
+              <div className="rounded-[8px] border border-ink-line bg-field/50 px-4 py-3 font-mono text-[13px] leading-relaxed">
                 {w.publicKey ? (
                   <>
                     <p className="break-all text-ink">{w.publicKey.toBase58()}</p>

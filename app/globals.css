@@ -8,19 +8,39 @@
   --font-sans: "Volkhov";
   --font-mono: "JetBrains Mono";
   --font-badge: "Silkscreen";
+  /* Theme colors, as space-separated channels so Tailwind can add opacity. Light is the default. */
+  --ink: 21 19 15;
+  --cream: 242 236 224;
+  --greige: 226 218 202;
+  --violet: 72 52 205;
+  --payout: 17 104 62;
+  --error: 150 32 20;
+  --amber-soft: 243 223 191;
+  --amber-line: 226 184 122;
+  --field: 255 255 255;
+}
+html.dark {
+  color-scheme: dark;
+  --ink: 242 236 224;
+  --cream: 36 33 28;
+  --greige: 21 19 15;
+  --violet: 160 146 255;
+  --payout: 78 208 138;
+  --error: 255 132 116;
+  --amber-soft: 62 48 26;
+  --amber-line: 128 96 44;
+  --field: 46 42 36;
+}
+html.dark .logo-img {
+  filter: invert(1);
 }
 
 html {
-  background: #e2daca;
+  background: rgb(var(--greige));
 }
 
 body {
   @apply bg-greige font-sans text-ink antialiased;
-  /* Faint drafting grid on the page greige. */
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.28) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.28) 1px, transparent 1px);
-  background-size: 40px 40px;
 }
 
 @layer components {
@@ -31,7 +51,7 @@ body {
     @apply font-mono tabular-nums;
   }
   .dotted {
-    border-bottom: 1px dotted rgb(21 19 15 / 0.35);
+    border-bottom: 1px dotted rgb(var(--ink) / 0.35);
   }
   .k-block {
     @apply rounded-[6px] bg-ink px-[0.18em] text-cream;
@@ -39,7 +59,7 @@ body {
     -webkit-box-decoration-break: clone;
   }
   .btn-ink {
-    @apply inline-flex items-center justify-center rounded-[6px] bg-ink font-mono text-cream transition-colors hover:bg-[#2b2822] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-[6px] bg-ink font-mono text-cream transition-colors hover:bg-ink/80 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .chip {
     @apply rounded-[4px] border border-ink-line bg-cream px-3 py-1.5 font-mono text-[13px] text-ink-soft transition-colors hover:border-ink-mute hover:text-ink;
@@ -76,37 +96,73 @@ body {
 }
 
 /*
- * Landing page: the pyramids picture (public/landing-bg.webp) is the background behind the top
- * of the page, and the drafting grid is off. The first grid row is as tall as the picture, so the
- * pyramids sit under the headline and the chart starts below them. To change the picture, replace
- * the file. It is drawn at its own 2000 x 1131 shape, so use the same shape.
+ * The pyramids picture (public/landing-bg.webp) is the background of every page; there is no grid.
+ * Home: the whole picture sits behind the top of the page (.site-bg), and its first grid row is as
+ * tall as the picture so the pyramids sit under the headline. Inner pages: .page-band paints the sky
+ * behind the page title and grows with it. A soft dark layer sits on top of the sky so cream text on
+ * it stays above 4.5:1 (WCAG AA) on the orange. To change the picture, replace the file. It is drawn
+ * at its own 2000 x 1131 shape.
  */
-body:has([data-landing]) {
-  background-image: none;
+html,
+body {
+  overflow-x: clip;
 }
-.landing-bg {
+.page-band {
+  position: relative;
+}
+.page-band::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -8rem;
+  bottom: -3rem;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  background-image: linear-gradient(rgb(21 19 15 / 0.56), rgb(21 19 15 / 0.56)), url("/landing-bg.webp");
+  background-size: 100% 100%, auto 900px;
+  background-position: 0 0, 30% 0;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .page-band::before {
+    background-size: 100% 100%, 100% auto;
+    background-position: 0 0, center top;
+  }
+}
+.site-bg {
   position: absolute;
   inset-inline: 0;
   top: 0;
   z-index: -10;
-  height: 800px;
-  background: url("/landing-bg.webp") 12% bottom / cover no-repeat;
+  height: 1080px;
+  background-image:
+    linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 960px, rgb(21 19 15 / 0) 1060px),
+    url("/landing-bg.webp");
+  background-size: 100% 100%, cover;
+  background-position: 0 0, 12% bottom;
+  background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   pointer-events: none;
 }
 [data-landing] .protect-grid {
-  /* 800px picture, minus the 112px of top padding and a little air */
-  grid-template-rows: minmax(668px, auto) auto auto auto auto;
+  /* on a phone the picture ends just below the hero text */
+  grid-template-rows: auto auto auto auto auto;
 }
 @media (min-width: 1024px) {
-  .landing-bg {
-    height: 56.55vw; /* 1131 / 2000 of the width */
-    background-position: left bottom;
+  .site-bg {
+    height: calc(56.55vw + 150px); /* the picture's 1131 / 2000 shape, plus room above the pyramids */
+    background-image:
+      linear-gradient(to bottom, rgb(21 19 15 / 0.64) 0, rgb(21 19 15 / 0.64) 700px, rgb(21 19 15 / 0) calc(100% - 20px)),
+      url("/landing-bg.webp");
+    background-position: 0 0, left bottom;
   }
   [data-landing] .protect-grid {
     /* picture height, minus the 128px of top padding and a little air */
-    grid-template-rows: minmax(calc(56.55vw - 152px), auto) auto auto;
+    grid-template-rows: minmax(calc(56.55vw - 2px), auto) auto auto;
   }
 }
 

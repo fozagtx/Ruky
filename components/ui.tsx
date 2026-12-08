@@ -18,11 +18,11 @@ export const usd = (v: number, dp = 2) =>
 export function Glyph({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="6" fill="#15130F" />
+      <rect width="28" height="28" rx="6" fill="rgb(var(--ink))" />
       {[7.5, 11.5, 15.5, 19.5].map((x) => (
-        <rect key={x} x={x} y="12.6" width="2" height="2" rx="0.4" fill="#F2ECE0" />
+        <rect key={x} x={x} y="12.6" width="2" height="2" rx="0.4" fill="rgb(var(--cream))" />
       ))}
-      <circle cx="12.6" cy="18.4" r="2.2" fill="#5B47E0" />
+      <circle cx="12.6" cy="18.4" r="2.2" fill="rgb(var(--violet))" />
     </svg>
   );
 }
@@ -90,10 +90,12 @@ export function Acct({ addr, label }: { addr: string; label?: string }) {
 
 export function PageHead({ eyebrow, title, sub }: { eyebrow: ReactNode; title: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-10 max-w-[900px]">
-      <p className="label mb-5">{eyebrow}</p>
-      <h1 className="font-sans text-[clamp(36px,3.6vw,60px)] font-normal leading-[1.04] tracking-[-0.03em]">{title}</h1>
-      {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-ink-soft">{sub}</p> : null}
+    <div className="page-band mb-12">
+      <div className="max-w-[900px]">
+        <p className="label mb-5 inline-block rounded-full bg-night px-3 py-1.5 !text-paper">{eyebrow}</p>
+        <h1 className="font-sans text-[clamp(36px,3.6vw,60px)] font-normal leading-[1.04] tracking-[-0.03em] text-paper">{title}</h1>
+        {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-paper">{sub}</p> : null}
+      </div>
     </div>
   );
 }

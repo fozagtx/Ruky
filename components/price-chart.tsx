@@ -12,7 +12,7 @@ interface Data {
 
 const RANGES = [1, 6, 24] as const;
 const hhmm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
-const axisTick = { fontFamily: "var(--font-mono)", fontSize: 11, fill: "#15130FB3" };
+const axisTick = { fontFamily: "var(--font-mono)", fontSize: 11, fill: "rgb(var(--ink) / 0.7)" };
 
 /** SOL/USD over time from the Pyth prices the keeper logs every 10 s, with open markets' strikes. */
 export function PriceChart({
@@ -103,33 +103,33 @@ export function PriceChart({
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={pts} margin={{ top: 8, right: 24, bottom: 4, left: 0 }}>
-              <CartesianGrid stroke="#15130F14" vertical={false} />
-              <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={hhmm} tick={axisTick} stroke="#15130F40" minTickGap={40} />
-              <YAxis domain={[lo - pad, hi + pad]} tickFormatter={(v: number) => `$${v.toFixed(2)}`} tick={axisTick} stroke="#15130F40" width={58} />
+              <CartesianGrid stroke="rgb(var(--ink) / 0.08)" vertical={false} />
+              <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={hhmm} tick={axisTick} stroke="rgb(var(--ink) / 0.25)" minTickGap={40} />
+              <YAxis domain={[lo - pad, hi + pad]} tickFormatter={(v: number) => `$${v.toFixed(2)}`} tick={axisTick} stroke="rgb(var(--ink) / 0.25)" width={58} />
               {strikes.map((m) => (
                 <ReferenceLine
                   key={m.pubkey}
                   y={m.strike}
-                  stroke="#5B47E0"
+                  stroke="rgb(var(--violet))"
                   strokeDasharray="4 4"
-                  label={{ value: `${usd(m.strike)} @ ${hhmm(m.endTs)}`, position: "insideTopLeft", fill: "#5B47E0", fontFamily: "var(--font-mono)", fontSize: 10 }}
+                  label={{ value: `${usd(m.strike)} @ ${hhmm(m.endTs)}`, position: "insideTopLeft", fill: "rgb(var(--violet))", fontFamily: "var(--font-mono)", fontSize: 10 }}
                 />
               ))}
               {strike ? (
                 <ReferenceLine
                   y={strike}
-                  stroke="#5B47E0"
+                  stroke="rgb(var(--violet))"
                   strokeWidth={1.5}
                   strokeDasharray="6 3"
-                  label={{ value: strikeLabel ?? usd(strike), position: "insideBottomLeft", fill: "#5B47E0", fontFamily: "var(--font-mono)", fontSize: 11 }}
+                  label={{ value: strikeLabel ?? usd(strike), position: "insideBottomLeft", fill: "rgb(var(--violet))", fontFamily: "var(--font-mono)", fontSize: 11 }}
                 />
               ) : null}
               <Tooltip
                 formatter={(v) => [usd(Number(v)), "SOL"]}
                 labelFormatter={(t) => `${hhmm(Number(t))} GMT`}
-                contentStyle={{ background: "#F2ECE0", border: "1px solid #15130F", borderRadius: 6, fontFamily: "var(--font-mono)", fontSize: 12 }}
+                contentStyle={{ background: "rgb(var(--cream))", border: "1px solid rgb(var(--ink))", borderRadius: 6, fontFamily: "var(--font-mono)", fontSize: 12 }}
               />
-              <Line type="linear" dataKey="p" stroke="#15130F" strokeWidth={1.75} dot={false} isAnimationActive={false} />
+              <Line type="linear" dataKey="p" stroke="rgb(var(--ink))" strokeWidth={1.75} dot={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         )}

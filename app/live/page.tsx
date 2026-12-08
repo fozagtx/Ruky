@@ -108,7 +108,7 @@ export default async function LivePage() {
                     {closed.map((p) => {
                       const h = byPerp.get(p.id);
                       return (
-                        <tr key={p.id} className="border-b border-ink-line/60 last:border-0">
+                        <tr key={p.id} className="border-b border-ink/10 last:border-0">
                           <td className="px-4 py-3">{p.side}</td>
                           <td className="px-4 py-3">{usd(p.entry)} → {p.exit != null ? usd(p.exit) : "-"}</td>
                           <td className="px-4 py-3">

@@ -31,6 +31,9 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
   }[c.status];
   const now = Math.floor(Date.now() / 1000);
   const waiting = c.status === "stalled";
+  // The loss at the line, in mUSDC, for the share of it this cover asked for; the held tokens pay one each.
+  const lossAtLine = openMarket ? (c.size * (c.side === "long" ? c.entry - openMarket.strike : openMarket.strike - c.entry)) / c.entry : 0;
+  const coveredPct = open && lossAtLine > 0 ? Math.min(100, Math.floor(((Number(open.tokens) / 1e6) / (lossAtLine * c.coverPct)) * 100)) : null;
   const attention = c.status === "needs_attention";
 
   return (
@@ -72,6 +75,11 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                 <p className="text-[22px] font-sans">
                   Holding <span className="num">{usdc(open.tokens)}</span> {open.side.toUpperCase()} on <Acct addr={openMarket.pubkey} label={openMarket.name} />
                 </p>
+                {coveredPct !== null && coveredPct < 99 ? (
+                  <p className="rounded-[6px] border border-amber-line bg-amber-soft px-3 py-2 text-ink">
+                    This period covers {coveredPct}% of your loss at the line. The market price moved before the buy, so the budget bought fewer tokens than the full loss.
+                  </p>
+                ) : null}
                 <p className="text-ink-soft">
                   Pays {usdc(open.tokens)} mUSDC if SOL is {c.side === "long" ? "at or below" : "above"} {usd(openMarket.strike)} at {time(openMarket.endTs)}. Cost {usdc(open.premium)} mUSDC · <Tx sig={open.buySig} />
                 </p>
@@ -102,7 +110,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                       const m = mk.get(h.market);
                       const p = m?.resolveSampleId != null ? pr.get(m.resolveSampleId) : undefined;
                       return (
-                        <tr key={h.id} className="border-b border-ink-line/60 last:border-0">
+                        <tr key={h.id} className="border-b border-ink/10 last:border-0">
                           <td className="px-4 py-3">{h.period}</td>
                           <td className="px-4 py-3"><Acct addr={h.market} label={m?.name ?? undefined} /></td>
                           <td className="px-4 py-3">{usdc(h.tokens)} {h.side.toUpperCase()} · <Tx sig={h.buySig} label="buy" /></td>

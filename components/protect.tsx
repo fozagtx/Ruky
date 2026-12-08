@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney } from "@/lib/client/burner";
 import { openCover } from "@/lib/client/open-cover";
+import { Layers, Shield } from "lucide-react";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { useWalletUi } from "@/lib/client/wallet-ui";
 import { getQuote, type PositionInput, type QuoteResult } from "@/app/actions";
@@ -204,39 +205,85 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   const outcomeSide = s.side === "long" ? ["AT OR BELOW", "ABOVE"] : ["ABOVE", "AT OR BELOW"];
 
   return (
-    <div id="protect" className="protect-grid grid scroll-mt-28 gap-10 lg:gap-x-16 lg:gap-y-14">
+    <div id="protect" className="protect-grid grid scroll-mt-28 gap-8 lg:gap-x-14 lg:gap-y-10">
       <div className="min-w-0 [grid-area:head]">
-        <p className="label mb-6 !text-cream">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
-        <h1 className="text-headline font-normal">
+        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <p className="label inline-block rounded-full bg-night px-3 py-1.5 !text-paper">{crash ? "Crash cover for SOL" : "Protect your perp"}</p>
+          <p className="flex items-center gap-2.5 font-mono text-[14px] text-paper">
+            <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
+              <span className="h-[7px] w-[7px] rounded-full bg-violet" />
+            </span>
+            <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-paper">{livePrice ? usd(livePrice) : "…"}</b>
+            {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
+          </p>
+        </div>
+        <h1 className="text-headline font-normal text-paper">
           Get paid if <Sol /> {verb}{" "}
           <span className="k-block whitespace-nowrap">{k ? usd(k) : "$…"}</span>
         </h1>
-        <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-ink [text-shadow:0_0_14px_rgba(255,196,120,0.5)] sm:text-[21px]">
-          {crash ? (
-            <>
-              Insure the SOL you hold, or your long, against a crash. If SOL {s.side === "long" ? "falls" : "rises"}{" "}
-              {movePct}% in the {periodWord}, Ruky pays you the loss. Settled from Pyth, paid automatically, no claim to file. Sign once; it renews{" "}
-              {every} for {span} at the same line.
-            </>
+        {crash ? (
+          <>
+            {/* The one-liner: what Ruky is, in one sentence. */}
+            <p className="mt-7 max-w-[640px] text-[24px] font-bold leading-[1.25] text-paper sm:text-[28px]">
+              Crash cover for SOL: if SOL ends the {periodWord} about {movePct}% {s.side === "long" ? "down" : "up"}, Ruky pays you the loss.
+            </p>
+          </>
+        ) : (
+          <p className="mt-7 max-w-[640px] text-[19px] leading-[1.5] text-paper sm:text-[21px]">
+            Your perp is a bet on SOL. Ruky hedges the move that would hurt it. Sign once: it buys a hedge {every} for {span}, pays you when one wins,
+            and rolls the next.
+          </p>
+        )}
+        <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
+          {wallet.publicKey ? (
+            <Link
+              href="/me"
+              className="inline-flex h-[48px] items-center justify-center rounded-full border border-paper bg-paper px-8 font-mono text-[16px] font-medium text-night transition-colors hover:bg-transparent hover:text-paper"
+            >
+              My covers
+            </Link>
           ) : (
-            <>
-              Your perp is a bet on SOL. Ruky hedges the move that would hurt it. Sign once: it buys a hedge {every} for {span}, pays you when one
-              wins, and rolls the next.
-            </>
+            <button
+              type="button"
+              onClick={wallet.showWallet}
+              className="inline-flex h-[48px] items-center justify-center rounded-full border border-paper bg-paper px-8 font-mono text-[16px] font-medium text-night transition-colors hover:bg-transparent hover:text-paper"
+            >
+              {wallet.signingIn ? "Making your wallet…" : wallet.privyOn ? "Open app" : "Sign in"}
+            </button>
           )}
-        </p>
-        <p className="mt-6 flex items-center gap-2.5 font-mono text-[14px] text-ink [text-shadow:0_0_10px_rgba(255,196,120,0.5)]">
-          <span className="relative inline-flex h-3 w-3 items-center justify-center rounded-full bg-violet-soft">
-            <span className="h-[7px] w-[7px] rounded-full bg-violet" />
-          </span>
-          <Sol mark="h-[11px] w-auto" /> now <b className="font-medium text-ink">{livePrice ? usd(livePrice) : "…"}</b>
-          {liveTime && now !== null ? <span>· <Pyth />, {new Date(liveTime * 1000).toLocaleTimeString([], { hour12: false })}</span> : null}
-        </p>
-        <p className="mt-3 font-mono text-[14px]">
-          <Link className="link" href="/try">
+          <Link className="link font-mono text-[14px] !text-paper !decoration-paper" href="/try">
             New here? Try it in 3 steps with test money →
           </Link>
-        </p>
+        </div>
+
+        {/* Onboarding: the two ways to use Ruky, and how each one goes. */}
+        <p className="label mb-3 mt-7 !text-paper">Two ways to use Ruky</p>
+        <div className="grid max-w-[680px] gap-3 sm:grid-cols-2">
+          <a
+            href="#ticket"
+            onClick={() => window.setTimeout(() => document.querySelector<HTMLInputElement>("#ticket input")?.focus({ preventScroll: true }), 350)}
+            className="group flex flex-col rounded-[10px] border border-paper/50 bg-night/70 px-4 py-3 text-paper transition-colors hover:border-paper hover:bg-night/75"
+          >
+            <span className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.14em]">
+              <Shield className="h-4 w-4" strokeWidth={1.75} /> Protect
+            </span>
+            <span className="mt-2 text-[16px] leading-snug">Insure your SOL or your long. Paid if SOL crashes.</span>
+            <span className="mt-2 whitespace-nowrap font-mono text-[12px] leading-relaxed text-paper">Type SOL → pick 4h or 24h → sign once</span>
+            <span className="mt-2 font-mono text-[13px] underline decoration-paper underline-offset-4">Start a cover →</span>
+          </a>
+          <Link
+            href="/underwrite"
+            className="group flex flex-col rounded-[10px] border border-paper/50 bg-night/70 px-4 py-3 text-paper transition-colors hover:border-paper hover:bg-night/75"
+          >
+            <span className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.14em]">
+              <Layers className="h-4 w-4" strokeWidth={1.75} /> Earn
+            </span>
+            <span className="mt-2 text-[16px] leading-snug">Back other people&rsquo;s covers, earn the spread. You can lose if SOL crosses a line.</span>
+            <span className="mt-2 whitespace-nowrap font-mono text-[12px] leading-relaxed text-paper">Pick batch → add mUSDC → settles</span>
+            <span className="mt-2 font-mono text-[13px] underline decoration-paper underline-offset-4">Back a batch →</span>
+          </Link>
+        </div>
+
       </div>
 
       <div className="min-w-0 [grid-area:chart]">
@@ -248,7 +295,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         />
       </div>
 
-      <div className="min-w-0 [grid-area:input]">{renderInput()}</div>
+      <div id="ticket" className="min-w-0 scroll-mt-28 [grid-area:input]">{renderInput()}</div>
 
       <Slip route="ruky/at-each-period-end" meta={now !== null ? `next ${nextBoundary(s.periodSecs)}` : "next …"} className="min-w-0 [grid-area:outcome]">
         <div className="flex items-start justify-between gap-4">
@@ -311,7 +358,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         <label className="label block pt-3" htmlFor="size">
           {crash ? "How much SOL you hold, in USD" : "Position size"}
         </label>
-        <div className="mt-4 flex items-center rounded-[8px] border-2 border-ink bg-white px-5 py-3 shadow-[0_0_0_4px_rgba(91,71,224,0.12)]">
+        <div className="mt-4 flex items-center rounded-[8px] border-2 border-ink bg-field px-5 py-3 shadow-[0_0_0_4px_rgba(91,71,224,0.12)]">
           <input
             id="size"
             inputMode="decimal"
@@ -346,7 +393,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             <Sol mark="h-[11px] w-auto" /> {s.side} · entry {quote ? usd(quote.entry) : "live"}
             <br />
             {crash
-              ? `renews ${every} × ${s.periods} · pays ${Math.round(s.coverPct * 100)}% of the loss`
+              ? `renews ${every} × ${s.periods} · pays up to ${Math.round(s.coverPct * 100)}% of the loss`
               : `every ${periodLabel(s.periodSecs)} × ${s.periods} · ${Math.round(s.coverPct * 100)}% cover`}
             {s.venue ? <> · {s.venue}</> : null}
           </p>
@@ -503,7 +550,7 @@ function AdjustSheet({
           </div>
           <div>
             <p className="label mb-2.5">Entry price</p>
-            <div className="flex items-center rounded-[6px] border border-ink-line bg-white px-3.5 py-2.5">
+            <div className="flex items-center rounded-[6px] border border-ink-line bg-field px-3.5 py-2.5">
               <input
                 inputMode="decimal"
                 className="num w-full bg-transparent text-[16px] outline-none"
@@ -523,7 +570,7 @@ function AdjustSheet({
           </div>
           <div>
             <p className="label mb-2.5">For</p>
-            <div className="flex items-center rounded-[6px] border border-ink-line bg-white px-3.5 py-2.5">
+            <div className="flex items-center rounded-[6px] border border-ink-line bg-field px-3.5 py-2.5">
               <input
                 inputMode="numeric"
                 className="num w-16 bg-transparent text-[16px] outline-none"
@@ -542,7 +589,7 @@ function AdjustSheet({
           <div>
             <p className="label mb-2.5">Venue (optional)</p>
             <select
-              className="w-full rounded-[6px] border border-ink-line bg-white px-3.5 py-2.5 font-mono text-[15px] outline-none"
+              className="w-full rounded-[6px] border border-ink-line bg-field px-3.5 py-2.5 font-mono text-[15px] outline-none"
               value={d.venue}
               onChange={(e) => set("venue", e.target.value)}
             >

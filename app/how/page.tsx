@@ -39,7 +39,7 @@ const COMPARE_ROWS: [string, string[]][] = [
 
 export default function HowPage() {
   return (
-    <div className="space-y-24 lg:space-y-32">
+    <div className="space-y-14 lg:space-y-20">
       <PageHead
         eyebrow="How it works"
         title="Sign once. If SOL crashes past your line, Ruky pays you."
@@ -88,7 +88,7 @@ export default function HowPage() {
             </thead>
             <tbody>
               {COMPARE_ROWS.map(([row, cells]) => (
-                <tr key={row} className="border-b border-ink-line/60 last:border-0">
+                <tr key={row} className="border-b border-ink/10 last:border-0">
                   <td className="px-4 py-3 text-ink">{row}</td>
                   {cells.map((v, i) => (
                     <td

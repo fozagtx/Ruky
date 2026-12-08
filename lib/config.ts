@@ -16,8 +16,12 @@ export const config = {
   demoPeriodSecs: 3_600 as number | null,
   seedUsdc: 50,
   /** Most mUSDC the builder keeps locked as seed in markets that have not been reclaimed yet. */
-  /** Room for two crash-cover markets (250 each) beside the hourly demo book. */
-  maxLockedSeedUsdc: 1_000,
+  /**
+   * Room for about five crash-cover markets (250 each) beside the hourly demo book. A cover opened at a new
+   * line needs its own market, so this is how many different lines can be open at once; the builder wallet
+   * holds about 1,800 mUSDC in all, and the test-money reserve (300) stays out of it.
+   */
+  maxLockedSeedUsdc: 1_500,
   maxMarketsPerHour: 24,
   /** Ruky's own wallets. /proof counts everything else as an outside wallet. */
   wallets: {

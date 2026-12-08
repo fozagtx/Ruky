@@ -39,7 +39,7 @@ export default async function MarketsPage() {
               {markets.map((m) => {
                 const live = m.status === "live" && m.endTs > now;
                 return (
-                  <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+                  <tr key={m.pubkey} className="border-b border-ink/10 last:border-0">
                     <td className="px-4 py-3"><Acct addr={m.pubkey} label={m.name} /></td>
                     <td className="px-4 py-3">{usd(m.strike)}</td>
                     <td className="px-4 py-3">{new Date(m.endTs * 1000).toISOString().slice(0, 16).replace("T", " ")}</td>

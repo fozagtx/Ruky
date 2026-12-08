@@ -7,6 +7,7 @@
  * state, and the wallet pill replaces the log in / sign up buttons (Connect until a
  * wallet is in use, then its address; both open the wallet sheet).
  */
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,12 +32,12 @@ const ITEMS: Item[] = [
   { label: "Proof", href: "/proof", icon: TrendingUp, also: ["/live", "/markets", "/verify"] },
 ];
 
-const CREAM = "#F2ECE0";
+const CREAM = "rgb(var(--cream))";
 /** Outer edge is the ink rule every slip uses; inner edge is a faint echo. */
 const Edge = ({ d }: { d: [string, string] }) => (
   <>
-    <path d={d[0]} fill="none" stroke="#15130F" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-    <path d={d[1]} fill="none" stroke="#15130F" strokeOpacity={0.14} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+    <path d={d[0]} fill="none" stroke="rgb(var(--ink))" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+    <path d={d[1]} fill="none" stroke="rgb(var(--ink))" strokeOpacity={0.14} strokeWidth={1} vectorEffect="non-scaling-stroke" />
   </>
 );
 
@@ -70,7 +71,7 @@ function WalletPill({ compact = false }: { compact?: boolean }) {
       <button
         type="button"
         onClick={showWallet}
-        className="whitespace-nowrap rounded-full border border-ink bg-ink px-3 py-1 font-mono text-[12px] text-cream hover:bg-[#2b2822]"
+        className="whitespace-nowrap rounded-full border border-ink bg-ink px-3 py-1 font-mono text-[12px] text-cream hover:bg-ink/80"
       >
         {kind === "test" ? "Test wallet" : "Open app"}
       </button>
@@ -93,7 +94,7 @@ function Logo() {
   return (
     <Link href="/" aria-label="ruky home" className="flex shrink-0 items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={30} height={28} className="h-[28px] w-auto" />
+      <img src="/logo.png" alt="" width={30} height={28} className="logo-img h-[28px] w-auto" />
       <span className="font-sans text-[24px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
       <span className="hidden sm:inline-flex">
         <Badge>DEVNET</Badge>
@@ -113,8 +114,8 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
         {/* Left wing */}
         <div className="relative z-20 h-10 min-w-0 flex-1" style={{ background: CREAM }}>
           <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-            <line x1="0" y1="39.5" x2="100%" y2="39.5" stroke="#15130F" strokeWidth={1} />
-            <line x1="0" y1="36.5" x2="100%" y2="36.5" stroke="#15130F" strokeOpacity={0.14} strokeWidth={1} />
+            <line x1="0" y1="39.5" x2="100%" y2="39.5" stroke="rgb(var(--ink))" strokeWidth={1} />
+            <line x1="0" y1="36.5" x2="100%" y2="36.5" stroke="rgb(var(--ink))" strokeOpacity={0.14} strokeWidth={1} />
           </svg>
           <div className="relative hidden h-10 items-center gap-3 pl-10 lg:flex xl:pl-14">
             <Logo />
@@ -135,8 +136,8 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
           <div className="relative -ml-px h-full min-w-0 flex-1">
             <div className="absolute inset-0" style={{ background: CREAM }}>
               <svg className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none">
-                <line x1="0" y1="63.5" x2="100%" y2="63.5" stroke="#15130F" strokeWidth={1} />
-                <line x1="0" y1="60.5" x2="100%" y2="60.5" stroke="#15130F" strokeOpacity={0.14} strokeWidth={1} />
+                <line x1="0" y1="63.5" x2="100%" y2="63.5" stroke="rgb(var(--ink))" strokeWidth={1} />
+                <line x1="0" y1="60.5" x2="100%" y2="60.5" stroke="rgb(var(--ink))" strokeOpacity={0.14} strokeWidth={1} />
               </svg>
             </div>
             <div className="relative flex h-full items-center justify-between gap-4 px-3 pt-1 lg:justify-center lg:px-6">
@@ -150,6 +151,7 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
                 ))}
               </nav>
               <div className="flex items-center gap-2 lg:hidden">
+                <ThemeToggle />
                 <WalletPill compact />
                 <button
                   type="button"
@@ -176,10 +178,11 @@ export function NotchNavbar({ paused }: { paused: boolean }) {
         {/* Right wing */}
         <div className="relative z-20 -ml-px h-10 min-w-0 flex-1" style={{ background: CREAM }}>
           <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-            <line x1="0" y1="39.5" x2="100%" y2="39.5" stroke="#15130F" strokeWidth={1} />
-            <line x1="0" y1="36.5" x2="100%" y2="36.5" stroke="#15130F" strokeOpacity={0.14} strokeWidth={1} />
+            <line x1="0" y1="39.5" x2="100%" y2="39.5" stroke="rgb(var(--ink))" strokeWidth={1} />
+            <line x1="0" y1="36.5" x2="100%" y2="36.5" stroke="rgb(var(--ink))" strokeOpacity={0.14} strokeWidth={1} />
           </svg>
-          <div className="relative hidden h-10 items-center justify-end pr-10 lg:flex xl:pr-14">
+          <div className="relative hidden h-10 items-center justify-end gap-3 pr-10 lg:flex xl:pr-14">
+            <ThemeToggle />
             <WalletPill />
           </div>
         </div>

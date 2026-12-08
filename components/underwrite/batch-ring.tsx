@@ -34,14 +34,14 @@ export function BatchRing({ endTs, state: initial, size = 132 }: { endTs: number
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#15130F" strokeOpacity={0.12} strokeWidth={8} />
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#5B47E0" strokeOpacity={0.35} strokeWidth={8} strokeDasharray={`${closing} ${c}`} />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(var(--ink))" strokeOpacity={0.12} strokeWidth={8} />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(var(--violet))" strokeOpacity={0.35} strokeWidth={8} strokeDasharray={`${closing} ${c}`} />
         <circle
           cx="60"
           cy="60"
           r={r}
           fill="none"
-          stroke="#15130F"
+          stroke="rgb(var(--ink))"
           strokeWidth={8}
           strokeLinecap="butt"
           strokeDasharray={`${frac * c} ${c}`}

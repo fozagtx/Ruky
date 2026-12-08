@@ -20,12 +20,12 @@ export default async function TryPage() {
   const next = upcoming[0] ?? null;
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       <Refresh />
       <PageHead
         eyebrow="Try it"
         title="From no wallet to a live cover in a minute"
-        sub="Three steps on Solana devnet with test money. Each one turns green when it is done."
+        sub="Three steps on Solana devnet with test money. Each one shows a check mark when it is done."
       />
       <p className="-mt-8 font-mono text-[14px]">
         <Link className="tx" href="/?demo=1">

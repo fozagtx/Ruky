@@ -12,9 +12,9 @@ export default async function Home() {
     : null;
   return (
     <>
-      {/* The pyramids picture behind the top of the page (app/globals.css, .landing-bg). */}
-      <div aria-hidden className="landing-bg" />
-      <div data-landing className="space-y-28 lg:space-y-36">
+      {/* The pyramids picture behind the top of the page (app/globals.css, .site-bg). */}
+      <div aria-hidden className="site-bg" />
+      <div data-landing className="space-y-14 lg:space-y-20">
       <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
       <HowItWorks />
       <BuiltOn />

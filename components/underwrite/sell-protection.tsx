@@ -121,7 +121,7 @@ export function SellProtection({ batch, onDone }: { batch: BatchJson; onDone?: (
           <label className="label mt-6 block" htmlFor="sell-amt">
             You pay (mUSDC)
           </label>
-          <div className="mt-2 flex items-center rounded-[8px] border-2 border-ink bg-white px-4 py-2.5">
+          <div className="mt-2 flex items-center rounded-[8px] border-2 border-ink bg-field px-4 py-2.5">
             <input
               id="sell-amt"
               inputMode="decimal"
@@ -141,7 +141,7 @@ export function SellProtection({ batch, onDone }: { batch: BatchJson; onDone?: (
           {!valid ? <p className="mt-2 font-mono text-[12px] text-error">Between 1 and 500 mUSDC.</p> : null}
 
           {/* Quote card, printed before the button. */}
-          <div className="mt-6 space-y-1.5 rounded-[8px] border border-ink-line bg-white/60 px-4 py-4 font-mono text-[14px] leading-relaxed">
+          <div className="mt-6 space-y-1.5 rounded-[8px] border border-ink-line bg-field/60 px-4 py-4 font-mono text-[14px] leading-relaxed">
             <p>You pay {fmt(pay)} mUSDC</p>
             <p>
               You get {get !== null ? fmt(get) : "…"} {m?.backerSide.toUpperCase()} tokens

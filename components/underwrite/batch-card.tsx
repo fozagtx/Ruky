@@ -50,7 +50,7 @@ export function BatchCard({ b, link = true }: { b: Batch; link?: boolean }) {
             </thead>
             <tbody>
               {b.markets.map((m) => (
-                <tr key={m.pubkey} className="border-b border-ink-line/60 last:border-0">
+                <tr key={m.pubkey} className="border-b border-ink/10 last:border-0">
                   <td className="px-3 py-2">
                     <Acct addr={m.pubkey} label={m.name} />
                   </td>
