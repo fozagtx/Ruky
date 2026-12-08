@@ -31,7 +31,7 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2.5">
       <Glyph />
-      <span className="font-sans text-[26px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
+      <span className="font-display text-[26px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
     </span>
   );
 }
@@ -116,7 +116,7 @@ export function PageHead({ eyebrow, title, sub, children }: { eyebrow: ReactNode
     <div className="page-band mb-12">
       <div className="max-w-[900px]">
         <p className="mb-5 inline-block rounded-full border border-white/25 bg-black/45 px-3 py-1.5 font-mono text-[12px] uppercase tracking-[0.14em] text-white">{eyebrow}</p>
-        <h1 className="font-sans text-[clamp(34px,3.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-white">{title}</h1>
+        <h1 className="font-display text-[clamp(34px,3.4vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-white">{title}</h1>
         {sub ? <p className="mt-5 max-w-[680px] text-[17px] leading-relaxed text-white">{sub}</p> : null}
       </div>
       {children ? <div className="mt-9 max-w-[980px]">{children}</div> : null}

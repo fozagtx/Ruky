@@ -1,7 +1,7 @@
 import { Protect } from "@/components/protect";
 import { LandingHero } from "@/components/landing-hero";
 import { SiteFooter } from "@/components/site-footer";
-import { Bento, BuiltOn, CtaBand, Faq, HERO_EXAMPLE, HowItWorks } from "@/components/landing";
+import { Compare, CtaBand, Faq, HERO_EXAMPLE, HowItWorks, Numbers, Problem, Proof } from "@/components/landing";
 import { latestPrice } from "@/lib/server/queries";
 import { getQuote } from "./actions";
 
@@ -19,9 +19,11 @@ export default async function Home() {
       <main className="mx-auto max-w-page px-5 pb-16 pt-10 sm:px-10 lg:px-14">
         <div data-landing className="space-y-20 lg:space-y-28">
           <Protect initial={initial && initial.ok ? initial : null} spot={px?.price ?? null} spotTime={px?.publishTime ?? null} />
+          <Problem />
+          <Numbers />
+          <Compare />
           <HowItWorks />
-          <BuiltOn />
-          <Bento />
+          <Proof />
           <Faq />
           <CtaBand />
         </div>

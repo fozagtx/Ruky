@@ -1,8 +1,8 @@
 "use client";
 /**
  * The page frame. The home page keeps its own hero and top bar. Every other page gets the dashboard
- * from Wallet402: a card floating in the left margin with grouped links, a "Right now" card and the
- * account at the bottom, that collapses to an icon rail (kept per browser). On a phone it becomes a top
+ * from Wallet402: a card floating in the left margin with grouped links and the account at the bottom,
+ * that collapses to an icon rail (kept per browser). On a phone it becomes a top
  * bar with a row of pills.
  */
 import Link from "next/link";
@@ -10,7 +10,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BookOpen, Layers, PanelLeftClose, PanelLeftOpen, Shield, Sparkles, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { WalletPill } from "./notch-navbar";
-import { SidebarSummary } from "./sidebar-summary";
 import { SiteFooter } from "./site-footer";
 import { ThemeToggle } from "./theme-toggle";
 import { Badge } from "./ui";
@@ -27,7 +26,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Cover",
     items: [
       { label: "Start", href: "/app", icon: Sparkles, match: (p) => p === "/app" },
-      { label: "Protect", href: "/#protect", icon: Shield, match: (p) => p.startsWith("/try") },
+      { label: "Protect", href: "/protect", icon: Shield, match: (p) => p.startsWith("/protect") || p.startsWith("/try") },
       { label: "My covers", href: "/me", icon: Wallet, match: (p) => p === "/me" || p.startsWith("/c/") },
     ],
   },
@@ -130,12 +129,6 @@ export function AppShell({ children, paused }: { children: ReactNode; paused: bo
               </div>
             ))}
           </nav>
-
-          {rail ? null : (
-            <div className="mt-5 hidden [@media(min-height:700px)]:block">
-              <SidebarSummary />
-            </div>
-          )}
 
           <div className={`mt-auto flex items-center gap-2 border-t border-ink/10 pt-4 ${rail ? "flex-col" : "justify-between"}`}>
             <WalletPill compact={rail} />

@@ -28,7 +28,7 @@ export default async function TryPage() {
         sub="Three steps on Solana devnet with test money. Each one shows a check mark when it is done."
       />
       <p className="-mt-8 font-mono text-[14px]">
-        <Link className="tx" href="/?demo=1">
+        <Link className="tx" href="/protect?demo=1">
           Practice run, nothing signed →
         </Link>
       </p>

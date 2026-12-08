@@ -10,10 +10,11 @@
  * falls back to its older wallet sheet.
  */
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
-import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
+import { PrivyProvider, useLogin, usePrivy } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { config } from "@/lib/config";
+import { SIGNED_IN_EVENT } from "./wallet-ui";
 
 export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
 
@@ -40,7 +41,13 @@ const BridgeContext = createContext<PrivyBridge | null>(null);
 export const usePrivyBridge = () => useContext(BridgeContext);
 
 function Bridge({ children }: { children: ReactNode }) {
-  const { ready, authenticated, user, login, logout } = usePrivy();
+  const { ready, authenticated, user, logout } = usePrivy();
+  // onComplete fires when someone finishes the sign-in window, not when a saved session loads.
+  const { login } = useLogin({
+    onComplete: ({ wasAlreadyAuthenticated }) => {
+      if (!wasAlreadyAuthenticated) window.dispatchEvent(new Event(SIGNED_IN_EVENT));
+    },
+  });
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   // Privy's own wallet for email and Google accounts, else the wallet they signed in with.

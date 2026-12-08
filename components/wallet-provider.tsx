@@ -17,7 +17,7 @@ import { CoinbaseWalletAdapter } from "@solana/wallet-adapter-coinbase";
 import { TrustWalletAdapter } from "@solana/wallet-adapter-trust";
 import { Connection } from "@solana/web3.js";
 import { config } from "@/lib/config";
-import { WalletUiContext, type WalletUi } from "@/lib/client/wallet-ui";
+import { SIGNED_IN_EVENT, WalletUiContext, signInIntent, type WalletUi } from "@/lib/client/wallet-ui";
 import {
   RETURN_PARAM,
   finishConnect,
@@ -91,6 +91,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
     if (step === "connect") {
       try {
         setDeeplink(finishConnect(params));
+        window.dispatchEvent(new Event(SIGNED_IN_EVENT));
       } catch (e) {
         const msg = (e as Error).message;
         setError(cancelled(msg) ? "You cancelled it in your wallet." : msg);
@@ -99,6 +100,19 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
     } else if (step === "sign") void finishSigned(params);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Done signing in on the landing page: send them to the Start page of the app instead of leaving them
+  // on the marketing page. A sign-in that is part of opening a cover stays put so the cover can open.
+  useEffect(() => {
+    const go = () => {
+      const stay = signInIntent.stay;
+      signInIntent.stay = false;
+      if (stay || window.location.pathname !== "/") return;
+      router.push("/app");
+    };
+    window.addEventListener(SIGNED_IN_EVENT, go);
+    return () => window.removeEventListener(SIGNED_IN_EVENT, go);
+  }, [router]);
 
   const ui: WalletUi = useMemo(
     () => ({
@@ -112,6 +126,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
       chooseTest: () => {
         localStorage.setItem(MODE_KEY, "test");
         setTestChosen(true);
+        window.dispatchEvent(new Event(SIGNED_IN_EVENT));
       },
       leaveTest: () => {
         localStorage.removeItem(MODE_KEY);

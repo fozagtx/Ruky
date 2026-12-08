@@ -141,7 +141,7 @@ export default function HowPage() {
       </section>
 
       <Faq />
-      <CtaBand href="/" />
+      <CtaBand href="/protect" />
     </div>
   );
 }

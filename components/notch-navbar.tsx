@@ -27,7 +27,7 @@ interface Item {
 /** Four places: buy cover, see your covers, earn by backing covers, check it all on-chain. */
 const ITEMS: Item[] = [
   { label: "Start", href: "/app", icon: Sparkles },
-  { label: "Protect", href: "/", icon: Shield, also: ["/try"] },
+  { label: "Protect", href: "/protect", icon: Shield, also: ["/try"] },
   { label: "My covers", href: "/me", icon: Wallet, also: ["/c/"] },
   { label: "Earn", href: "/underwrite", icon: Layers },
   { label: "Proof", href: "/proof", icon: TrendingUp, also: ["/live", "/markets", "/verify"] },
@@ -96,7 +96,7 @@ function Logo() {
     <Link href="/" aria-label="ruky home" className="flex shrink-0 items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo-sm.png" alt="" width={30} height={28} className="logo-img h-[28px] w-auto" />
-      <span className="font-sans text-[24px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
+      <span className="font-display text-[24px] font-semibold leading-none tracking-[-0.03em]">Ruky</span>
       <span className="hidden sm:inline-flex">
         <Badge>DEVNET</Badge>
       </span>

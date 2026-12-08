@@ -20,17 +20,17 @@ describe("Start page sentence", () => {
   it("sends a cover request to the ticket with its settings", () => {
     const a = parseAsk("insure $5,000 of SOL for the next 24 hours");
     expect(a).toEqual({ kind: "protect", size: 5000, periodSecs: 86_400, side: "long" });
-    expect(askHref(a)).toBe("/?size=5000&period=24h#protect");
+    expect(askHref(a)).toBe("/protect?size=5000&period=24h");
   });
 
   it("reads a short", () => {
     const a = parseAsk("protect my $2,000 SOL short for 24 hours");
     expect(a).toMatchObject({ kind: "protect", size: 2000, periodSecs: 86_400, side: "short" });
-    expect(askHref(a)).toBe("/?size=2000&period=24h&side=short#protect");
+    expect(askHref(a)).toBe("/protect?size=2000&period=24h&side=short");
   });
 
   it("a bare cover request opens the ticket with its defaults", () => {
-    expect(askHref(parseAsk("insure my SOL"))).toBe("/#protect");
+    expect(askHref(parseAsk("insure my SOL"))).toBe("/protect");
   });
 
   it("routes the other intents", () => {

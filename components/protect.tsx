@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { NoTestMoney } from "@/lib/client/burner";
 import { openCover } from "@/lib/client/open-cover";
 import { useRukyWallet } from "@/lib/client/wallet";
-import { useWalletUi } from "@/lib/client/wallet-ui";
+import { signInIntent, useWalletUi } from "@/lib/client/wallet-ui";
 import { getQuote, type PositionInput, type QuoteResult } from "@/app/actions";
 import { nextPeriodEnd } from "@/lib/keeper/schedule";
 import type { DemoSetup } from "@/lib/hedge/demo-sim";
@@ -195,6 +195,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     if (!quote || !input) return;
     setErr(null);
     if (!wallet.ready) {
+      signInIntent.stay = true;
       setPendingOpen(true);
       wallet.showWallet();
       return;
@@ -257,6 +258,16 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
       <div id="ticket" className="min-w-0 scroll-mt-28 [grid-area:input]">{renderInput()}</div>
 
       <Slip route="ruky/at-each-period-end" meta={now !== null ? `next ${nextBoundary(s.periodSecs)}` : "next …"} className="min-w-0 [grid-area:outcome]">
+        {crash ? (
+          <div className="mb-6 rounded-[10px] border border-ink/15 bg-ink/[0.04] px-4 py-3">
+            <p className="label">Worst case, printed first</p>
+            <p className="mt-1.5 text-[14px] leading-snug text-ink">
+              SOL never reaches {k ? usd(k) : "the line"} and the cover pays nothing. You spent{" "}
+              <span className="num">~{quote ? fmt2(quote.premium) : "…"}</span> mUSDC for the period, and no more than your{" "}
+              <span className="num">{quote ? fmt2(quote.budget) : "…"}</span> mUSDC budget in total.
+            </p>
+          </div>
+        ) : null}
         <div className="flex items-start justify-between gap-4">
           <p className="text-[26px] leading-tight sm:text-[32px]">
             Ruky pays you <span className="num">~{quote ? fmt2(quote.tokens) : "…"}</span> mUSDC
@@ -387,6 +398,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
               className="link"
               disabled={!quote || !input}
               onClick={() => {
+                signInIntent.stay = true;
                 walletUi.chooseTest();
                 setPendingOpen(true);
               }}

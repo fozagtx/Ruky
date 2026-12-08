@@ -55,7 +55,7 @@ export default function MePage() {
             Sign in
           </button>
           <Link
-            href="/?demo=1"
+            href="/protect?demo=1"
             className="mt-3 flex h-[52px] w-full items-center justify-center rounded-full border border-ink text-[15px] font-medium text-ink transition-colors hover:bg-ink hover:text-cream"
           >
             Try the demo
@@ -80,7 +80,7 @@ export default function MePage() {
       ) : covers.length === 0 ? (
         <div className="max-w-[640px]">
           <Empty>You have no covers yet.</Empty>
-          <Link href="/" className="btn-ink mt-6 h-[60px] w-full text-[17px]">
+          <Link href="/protect" className="btn-ink mt-6 h-[60px] w-full text-[17px]">
             Insure your SOL
           </Link>
         </div>
