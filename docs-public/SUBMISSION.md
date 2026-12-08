@@ -1,6 +1,6 @@
 # Ruky: submission answers
 
-Copy each answer into the form field with the same name. Numbers are from https://rukytrade.xyz/api/proof at 16:41 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
+Copy each answer into the form field with the same name. Numbers are from https://rukytrade.xyz/api/proof at 17:02 GMT on 8 Dec 2026; refresh them from /proof just before submitting.
 
 ## Project name
 
@@ -74,14 +74,19 @@ So Ruky seeds crash markets with 250 mUSDC, and batches that backers fill make c
 
 Every number below is counted from Solana devnet transactions by Ruky's indexer, and each one links to Solscan on https://rukytrade.xyz/proof.
 
-- 84 markets created. 80 resolved from Pyth. None waiting.
-- Wallets outside Ruky: 5 wallets, 5 covers opened, 6 swaps, 7.92 mUSDC volume, 1 payout of 4.24 mUSDC. These include test wallets we made on /try while testing.
+- 86 markets created. 84 resolved from Pyth. None waiting.
+- Wallets outside Ruky: 9 wallets, 8 covers opened, 8 swaps, 9.70 mUSDC volume, 1 payout of 4.24 mUSDC. These include test wallets we made on the site while checking it.
 - Ruky's own wallets: 70 swaps and 116.71 mUSDC volume. The demo book behind them is a simulated perp, hedged with real devnet swaps, and it is labeled SIMULATED in the app.
-- Latest paid hedge: bought for 1.43 mUSDC, paid 4.24 mUSDC, claimed 12 seconds after the end, resolved from Pyth at $58.7385.
+- Latest paid hedge: bought for 1.43 mUSDC, paid 4.24 mUSDC to the owner, 12 seconds after the end, resolved from Pyth at $58.7385. This was an hourly cover; the 4-hour and 24-hour covers use the same program path.
   - buy: https://solscan.io/tx/22mRtHN3bVK1eF7vJztWYiaA8T9EvbwhWWZA9Vb2FKD1Hn8fs5kUqBN2ALk59eBFCuM4Zf7CVgpgGsqgUneN8mem?cluster=devnet
   - resolve: https://solscan.io/tx/2WyuzU31TumLuqbSbLMyVFS9ETzxLTdZQ7jnSSZ7Scv5aM8Y1grFP1TnjHmPKCsFt5BhM1H7iMDhy8nmXtjZNHRK?cluster=devnet
   - claim: https://solscan.io/tx/3JNUgjisQ5CoVkGXQFgHxFEKVDqUY2oPgcdGuXyMgboJNCsEMcDvmXqtKa9DtzkSzaYscUuofuEGRXZ9mFf96YAS?cluster=devnet
-- First live crash cover: a test wallet insured $1,000 of SOL at $59.89. Ruky created `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. Cover: https://rukytrade.xyz/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe
+- First live crash cover: a test wallet insured $1,000 of SOL at $59.89 with the line at $58.00. Ruky created `SOL > 58.00 @ 17:00 UTC` with a 250 mUSDC seed and bought 31.50 NO for 1.06 mUSDC, 24 seconds after the cover opened. At 17:00 SOL was $58.82, above the line, so the cover paid nothing and the cost was spent. That is how it is meant to work. Cover: https://rukytrade.xyz/c/HXEPrumfBMnNHAvupJ1yTzYgEteSHpRuchvpGzk9QcSe
+- A 24-hour short cover is open: entry $59.02, pays if SOL ends above $65.00 at 17:00 GMT on 9 Dec. It bought 101.36 YES for 3.81 mUSDC. https://rukytrade.xyz/c/C75AMnEUqAhDr9ZY5c6sTavw5MewFRPoNUHXi3N1KtEP
+- Two 4-hour covers with 6 periods each are open. Their first period ends at 20:00 GMT, when Ruky renews them.
+- Earn: a test wallet put 50 mUSDC into the 20:00 GMT batch: https://solscan.io/tx/374PjPvn7Ld3H74nJ8ns4tMYkTuA4kG87XL7povnruCWdH1C8RnWF2rHzYe686sjNwPe?cluster=devnet
+
+The full list of what is shown, what is only in code, and the limits we found is in docs-public/CLAIMS.md.
 
 ### Why Solana
 
@@ -106,6 +111,12 @@ Simulated: the demo book on /proof. It is a paper perp hedged with real swaps, a
 Trust: pm-AMM has no oracle, so Ruky resolves its own markets from Pyth. Each resolution shows its price and its source.
 
 Cost: the 24-hour cover still costs about 4 times fair on a 250 mUSDC market. More backer liquidity closes that gap.
+
+The line: it sits on a 50-cent grid, so "3%" is really 3.0% to 3.8% below. The page shows the exact line before you sign. The cover pays on the price at the end of the period, not on a dip during it.
+
+Size: if the market price moves between the quote and the keeper's buy, a cover can buy less than the full loss. The cover page says how much it covers.
+
+Room: each new line needs its own 250 mUSDC market, and at most 1,500 mUSDC of seed is locked at once, so about five different lines can be open together.
 
 ## Try it in a minute
 
