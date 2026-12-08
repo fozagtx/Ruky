@@ -7,7 +7,7 @@ import { proofTotals } from "@/lib/proof/queries";
 import { CRASH_SEED_USDC, PRICE_CAP, coverStrikeFor, initialPriceBps, payoffSeries, plan, stdDev } from "@/lib/hedge/math";
 import { amountForTokens, freshReserves } from "@/lib/hedge/pm-amm-helpers";
 import { PayoffChart } from "./payoff-chart";
-import { Acct, Pyth, PythMark, Slip, Sol, Tx, usd, usdc } from "./ui";
+import { Acct, Pyth, PythMark, Slip, Sol, SolMark, Tx, usd, usdc } from "./ui";
 
 // Worked example: $1,000 of SOL at $56.00, a 4-hour crash cover. The cost is what a fresh
 // Ruky crash market would charge at that price, from the same pm-AMM math the quote uses.
@@ -44,6 +44,34 @@ function Tile({ route, meta, className = "", children }: { route: string; meta?:
       </div>
       <div className="flex flex-1 flex-col px-5 py-5 sm:px-6">{children}</div>
     </div>
+  );
+}
+
+/* ---------- built on ---------- */
+
+/** What Ruky really runs on, one line each. Only things the app calls today. */
+const BUILT_ON: { name: ReactNode; what: string; href: string }[] = [
+  { name: <span className="inline-flex items-center gap-2"><SolMark className="h-[0.8em] w-auto" />Solana</span>, what: "the chain: vault, payouts, every transaction", href: "https://solana.com" },
+  { name: <Pyth />, what: "the SOL/USD price every market is settled from", href: "https://pyth.network" },
+  { name: "pm-AMM", what: "the prediction markets that sell the cover", href: "https://github.com/sparkfun-labs/pm-amm" },
+  { name: "Privy", what: "sign in with email, no wallet app", href: "https://privy.io" },
+];
+
+export function BuiltOn() {
+  return (
+    <section aria-label="Built on">
+      <p className="label mb-5">Built on and settled with</p>
+      <ul className="grid gap-px overflow-hidden rounded-[10px] border border-ink bg-ink-line sm:grid-cols-2 lg:grid-cols-4">
+        {BUILT_ON.map((b, i) => (
+          <li key={i} className="bg-cream">
+            <a href={b.href} target="_blank" rel="noreferrer" className="block h-full px-6 py-6 transition-colors hover:bg-greige/60">
+              <p className="text-[26px] leading-none tracking-[-0.02em]">{b.name}</p>
+              <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">{b.what}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
