@@ -178,8 +178,8 @@ export function TrySteps({ batch }: { batch: BatchJson | null }) {
           {quote?.priceCapHit ? <p className="mt-2 font-mono text-[12px] text-error">Cover price above 0.80 right now. Try again in a minute.</p> : null}
           {err ? <p className="mt-2 font-mono text-[13px] text-error">{err}</p> : null}
           <p className="mt-3 font-mono text-[12px] leading-relaxed text-ink-soft">
-            One 4-hour period, ending at the next 00, 04, 08, 12, 16 or 20 GMT. Ruky buys the cover on the pm-AMM, settles it from Pyth, and pays
-            your wallet if SOL ends at or below the line. You can stop the cover any time on its page.
+            One 4-hour period. It ends on the hour, up to 4 hours from now, at the time shown above. Ruky buys the cover on the pm-AMM, settles it
+            from Pyth, and pays your wallet if SOL ends at or below the line. You can stop the cover any time on its page.
           </p>
         </div>
       </Step>
