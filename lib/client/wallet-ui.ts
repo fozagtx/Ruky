@@ -32,3 +32,12 @@ export const WalletUiContext = createContext<WalletUi>({
 });
 
 export const useWalletUi = () => useContext(WalletUiContext);
+
+/** Fired once when a visitor has just finished signing in (Privy, test wallet, or a wallet app). */
+export const SIGNED_IN_EVENT = "ruky:signed-in";
+
+/**
+ * Where to leave someone after they sign in. Signing in from the landing page sends them to the Start
+ * page. A sign-in that is part of opening a cover keeps them where they are, so the cover can open.
+ */
+export const signInIntent = { stay: false };

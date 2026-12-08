@@ -4,10 +4,11 @@
 
 :root {
   color-scheme: light;
-  /* Self-hosted via @fontsource (imported in app/layout.tsx). Geist, as in Wallet402. */
-  --font-sans: "Geist Sans";
-  --font-mono: "Geist Mono";
-  --font-badge: "Geist Mono";
+  /* Self-hosted via @fontsource (imported in app/layout.tsx). Roster's stack. */
+  --font-sans: "Inter";
+  --font-display: "Space Grotesk";
+  --font-mono: "IBM Plex Mono";
+  --font-badge: "IBM Plex Mono";
   /* Theme colors, as space-separated channels so Tailwind can add opacity. Light is the default. */
   /* Neutral light grey page, near-white cards, deep violet-ink text. No beige or cream. */
   --ink: 29 23 48;
@@ -53,6 +54,14 @@ html {
 
 body {
   @apply bg-greige font-sans text-ink antialiased;
+}
+
+/* Headings in Space Grotesk, everything else in Inter. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display), "Inter", system-ui, sans-serif;
 }
 
 @layer components {

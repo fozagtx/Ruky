@@ -51,7 +51,7 @@ export function askHref(a: Ask): string | null {
     if (a.periodSecs) q.set("period", a.periodSecs === 86_400 ? "24h" : "4h");
     if (a.side === "short") q.set("side", "short");
     const qs = q.toString();
-    return `/${qs ? `?${qs}` : ""}#protect`;
+    return `/protect${qs ? `?${qs}` : ""}`;
   }
   if (a.kind === "earn") return "/underwrite";
   if (a.kind === "covers") return "/me";

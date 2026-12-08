@@ -1,7 +1,7 @@
 "use client";
 /**
- * The "Right now" card at the top of the sidebar (Wallet402's "Today" card): the live SOL price, the
- * visitor's test money, and how many covers are on. Updates by itself.
+ * The "Right now" row on the Start page (Wallet402's "Today" card, moved out of the sidebar into the
+ * dashboard): the live SOL price, the visitor's test money, and how many covers are on. Updates by itself.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -15,29 +15,25 @@ interface Glance {
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Line({ label, note, value, href }: { label: string; note: string; value: string; href?: string }) {
+function Stat({ label, note, value, href }: { label: string; note: string; value: string; href?: string }) {
   const inner = (
     <>
-      <span className="min-w-0">
-        <span className="block text-[13px] text-ink/85">{label}</span>
-        <span className="block truncate text-[11px] text-ink-mute">{note}</span>
-      </span>
-      <span className="num shrink-0 text-[14px] font-medium text-ink">{value}</span>
+      <span className="block text-[13px] font-medium text-ink-soft">{label}</span>
+      <span className="num mt-2 block text-[clamp(28px,3vw,38px)] font-medium leading-none tracking-[-0.02em]">{value}</span>
+      <span className="mt-2 block truncate font-mono text-[12px] text-ink-mute">{note}</span>
     </>
   );
-  const cls = "flex items-baseline justify-between gap-2 rounded-[6px] px-1.5 py-1.5";
+  const cls = "surface block min-w-0 px-5 py-5";
   return href ? (
-    <li>
-      <Link href={href} className={`${cls} hover:bg-ink/5`}>
-        {inner}
-      </Link>
-    </li>
+    <Link href={href} className={`${cls} transition-colors hover:border-ink/30`}>
+      {inner}
+    </Link>
   ) : (
-    <li className={cls}>{inner}</li>
+    <div className={cls}>{inner}</div>
   );
 }
 
-export function SidebarSummary() {
+export function RightNow() {
   const w = useRukyWallet();
   const [g, setG] = useState<Glance | null>(null);
   const [mine, setMine] = useState<number | null>(null);
@@ -82,22 +78,22 @@ export function SidebarSummary() {
   const age = g?.publishTime && now ? Math.max(0, Math.round(now / 1000 - g.publishTime)) : null;
 
   return (
-    <div className="rounded-[6px] border border-ink/15 bg-ink/[0.03] p-3">
-      <div className="px-1.5 text-[11px] font-medium uppercase tracking-wider text-ink-mute">Right now</div>
-      <ul className="mt-2 flex flex-col gap-0.5">
-        <Line label="SOL" note={age === null ? "Pyth" : `Pyth, ${age} s ago`} value={g?.price ? `$${fmt2(g.price)}` : "…"} />
-        <Line
+    <section aria-label="Right now">
+      <p className="label mb-3">Right now</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat label="SOL" note={age === null ? "Pyth" : `Pyth, ${age} s ago`} value={g?.price ? `$${fmt2(g.price)}` : "…"} />
+        <Stat
           label="Your test money"
           note={owner ? "mUSDC, devnet" : "sign in to get some"}
           value={owner ? (w.balances ? fmt2(w.balances.usdc) : "…") : "0.00"}
         />
-        <Line
+        <Stat
           label={owner ? "Your covers on" : "Covers on"}
           note={owner ? "see them all" : "all wallets"}
           value={owner ? (mine === null ? "…" : String(mine)) : g?.coversOn == null ? "…" : String(g.coversOn)}
           href={owner ? "/me" : undefined}
         />
-      </ul>
-    </div>
+      </div>
+    </section>
   );
 }

@@ -12,7 +12,7 @@ Crash cover for SOL. If SOL ends the next 4 hours about 3% down, Ruky pays you t
 
 ## Short description (the card under the title)
 
-Crash cover for SOL, built on pm-AMM. Type how much SOL you hold and pick 4 hours or 24 hours. If SOL ends the period past your line, Ruky pays you the loss, settled from Pyth, with no claim to file. Sign once and it renews every period until you stop it. Or take the other side: back a batch of covers and earn the pool's spread. Live on Solana devnet.
+Crash cover for SOL, built on pm-AMM. Two products on one engine: Protect pays you when SOL ends a 4-hour or 24-hour period past your line, and Earn lets you back a batch of those covers for the pool's spread. Sign once and the cover renews every period. Settled from Pyth, no claim to file. Live on Solana devnet.
 
 ## Track
 
@@ -29,33 +29,37 @@ Main track, plus the PREDICT bounty: "Best use of the pm-AMM".
 
 ## About (paste this into the long description)
 
-### The problem
+### What it is
 
-You hold SOL, or a long SOL perp. You expect it to rise, but a sharp drop in a few hours still hurts, and you don't want to sell to protect yourself.
+Crash cover for SOL, on one engine, live on Solana devnet:
 
-A stop-loss sells you out on a wick. A put needs an options venue, a strike and an expiry picked by hand, and it doesn't renew. Perp traders get leverage in one click. Nobody sells them a floor the same way.
+- **Protect.** Type how much SOL you hold, in USD. Pick the next 4 hours (the line sits about 3% under your entry) or the next 24 hours (about 10%). If SOL ends the period at or below the line, Ruky pays your loss down to it. No claim, no form. A short or a perp gets the mirror image: a line above your entry.
+- **Renew.** Sign once. The cover renews every period until you stop it, and the unspent budget comes back when you do.
+- **Earn.** Back a batch of covers and earn the pool's spread. Paid risk, not yield: if SOL crosses a line, the covers are paid out of your deposit.
 
-### What Ruky does
+Ruky shows the whole deal in one sentence before you sign: "If SOL is at or below $58.50 at 16:00 GMT, Ruky pays you $30.33."
 
-Ruky is crash cover for SOL. You type how much SOL you hold, in USD. You pick the next 4 hours (the line is 3% below) or the next 24 hours (10% below). Ruky shows the whole deal in one sentence:
+### Why nobody gets sold out
 
-"If SOL is at or below $58.50 at 16:00 GMT, Ruky pays you $30.33."
+Ruky never touches your SOL or your perp. It does not borrow against them or hold them. All it holds is a cover budget you handed over up front, in a vault that only your wallet can withdraw from. There is no margin to maintain and nothing to close on a wick.
 
-You sign once. Ruky renews the cover every period until you stop it, and the unspent budget comes back when you do. Shorts get a line above instead.
-
-Two ways to use Ruky:
-
-- **Protect.** Insure your SOL or your long. Type SOL, pick 4h or 24h, sign once.
-- **Earn.** Back a batch of covers and earn the pool's spread. Pick a batch, add mUSDC, and it settles from Pyth. You can lose if SOL crosses a line and the covers get paid.
+A stop-loss sells you at the bottom of the wick, and you miss the bounce. The cover is a prepaid bet on one number: where SOL stands at the end of the period. The worst case is printed before you sign: SOL never reaches the line, the cover pays nothing, and you have spent the period's cost. Measured on devnet, that was 0.70 mUSDC for a 4-hour cover on $1,000 of SOL.
 
 ### How it works
 
-1. You sign once. Your budget goes into a vault owned by the Ruky program. Only you can withdraw it.
-2. Each period, Ruky's keeper buys NO on a pm-AMM market "SOL > line at end time", enough to pay your loss down to the line.
-3. At the period end, Ruky resolves that market from the Pyth SOL/USD price for that minute. If SOL ended at or below the line, the payout goes to your wallet in the same transaction that renews the cover.
-4. If SOL ended above the line, the cost is spent and the next period insures the same line.
+A cover is one line, one period and one side. Your budget sits in a vault account owned by the Ruky program.
 
-Cover pays only if SOL ends the period past the line. A crash that recovers before then pays nothing, and the payout is a fixed amount.
+Each period, Ruky's keeper buys NO tokens on a pm-AMM market named "SOL > line at end time". Each token pays 1 mUSDC if SOL ends at or below the line. The keeper buys enough to pay your loss from entry down to the line, at no more than 0.80 per token. Lines sit on a 50-cent grid, so "3%" is really 3.0% to 3.8% below your entry, and the page shows the exact line before you sign.
+
+When the period ends, Ruky resolves the market. If SOL ended at or below the line, the payout goes to your wallet in the same transaction that buys the next period. If SOL ended above it, the cost is spent and the next period insures the same line.
+
+The payout is a fixed amount: your loss from entry to the line. A drop that stops short of the line pays nothing. A drop far past it pays the same amount. A crash that recovers before the end pays nothing.
+
+### Settlement
+
+pm-AMM has no oracle: whoever creates a market resolves it, and Ruky creates its own. Ruky resolves from the Pyth SOL/USD price logged for the expiry minute. The sample must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no Pyth sample qualifies, Ruky uses Coinbase for that minute and labels the market with the source. With no price at all, the market waits. Ruky never guesses.
+
+Nothing on-chain enforces this, so every resolution shows the price and the source it used, and links the sample. A price outage can stop new buys. It cannot stop you from stopping your cover and taking your budget back.
 
 ### Why pm-AMM
 
@@ -70,7 +74,22 @@ We measured how the cost of a $1,000 cover depends on market depth:
 
 So Ruky seeds crash markets with 250 mUSDC, and batches that backers fill make cover cheaper.
 
-### Verified on chain (devnet)
+### Safety
+
+- The keeper key can do one thing with your budget: buy cover on a Ruky-made market, up to the per-period cap, at no more than 0.80 per token.
+- Payouts go only to the owner's own mUSDC account. There is no other way out of the vault.
+- Stop cover returns the unspent budget and any open cover tokens to the owner, even while Ruky is paused.
+- Three failed transactions in a row pause the program from the keeper key. Only the offline admin key can unpause it.
+- At most 1,500 mUSDC of market seed is locked at once, so about five different lines can be open together.
+- Test money is rationed: one grant per wallet per day, 20 a day in total, and a cap per wallet.
+
+Nothing here is audited.
+
+### Why Solana
+
+Renewing cover every period costs a fraction of a cent, so a 4-hour cover is worth making. Settlement and the payout land seconds after the period ends. Pyth's SOL/USD price is native on Solana. And an account owned by a program lets the vault hold your budget without Ruky ever being able to move it to anyone but you.
+
+### What is live
 
 Every number below is counted from Solana devnet transactions by Ruky's indexer, and each one links to Solscan on https://rukytrade.xyz/proof.
 
@@ -88,10 +107,6 @@ Every number below is counted from Solana devnet transactions by Ruky's indexer,
 - Earn: a test wallet put 50 mUSDC into the 20:00 GMT batch: https://solscan.io/tx/374PjPvn7Ld3H74nJ8ns4tMYkTuA4kG87XL7povnruCWdH1C8RnWF2rHzYe686sjNwPe?cluster=devnet
 
 The full list of what is shown, what is only in code, and the limits we found is in docs-public/CLAIMS.md.
-
-### Why Solana
-
-Renewing cover every period costs a fraction of a cent, so a 4-hour cover is worth making. Settlement and the payout land seconds after the period ends. Pyth's SOL/USD price is native on Solana. And an account owned by a program lets the vault hold your budget without Ruky ever being able to move it to anyone but you.
 
 ### How it is built
 

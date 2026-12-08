@@ -244,7 +244,7 @@ export function LandingHero({ example }: { example: HeroExample }) {
           <Link href="/" aria-label="Ruky home" className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo-sm.png" alt="" width={30} height={28} className="logo-img h-[24px] w-auto" />
-            <span className="text-[17px] font-semibold tracking-[-0.03em] text-ink">Ruky</span>
+            <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-ink">Ruky</span>
           </Link>
         }
         end={<NavWallet />}
@@ -263,7 +263,7 @@ export function LandingHero({ example }: { example: HeroExample }) {
               Crash cover for&nbsp;SOL.
             </h1>
             <p className="mt-6 max-w-[520px] text-[clamp(17px,1.6vw,21px)] leading-snug text-white [text-shadow:0_1px_14px_rgba(0,0,0,.55)]">
-              If SOL falls past your line, Ruky pays you the loss. You sign once. It renews the cover every period.
+              Tell Ruky how much SOL you hold. If it ends the next 4 hours down about 3%, Ruky pays your loss. You see the cost and the worst case before you sign, and the cover renews itself.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
               <MetalButton href="#protect" icon={<ArrowRight size={18} strokeWidth={2.5} />}>
