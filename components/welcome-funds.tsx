@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useRukyWallet } from "@/lib/client/wallet";
-import { NoTestMoney, getBalances, loadBurner } from "@/lib/client/burner";
+import { NoTestMoney, getBalances, holdFunding, loadBurner } from "@/lib/client/burner";
 import { WELCOME_USDC, needsWelcome, received, welcomeFailureMatters, welcomeText, type Funds, type WelcomeToast } from "@/lib/client/welcome";
 
 const SHOW_DONE_MS = 5_000;
@@ -33,6 +33,7 @@ export function WelcomeFunds() {
     if (!w.ready || !key || running.current || done.current.has(key)) return;
     running.current = true;
     done.current.add(key);
+    const release = holdFunding();
     (async () => {
       let before: Funds | null = null;
       try {
@@ -54,6 +55,7 @@ export function WelcomeFunds() {
         if (mounted.current) setToast(welcomeFailureMatters(after ?? before) ? { kind: "failed", detail } : null);
       } finally {
         running.current = false;
+        release();
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps

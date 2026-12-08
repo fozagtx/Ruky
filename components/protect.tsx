@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "next/link";
 import { config } from "@/lib/config";
 import { useRouter, useSearchParams } from "next/navigation";
-import { NoTestMoney } from "@/lib/client/burner";
+import { NoTestMoney, isFunding } from "@/lib/client/burner";
+import { affordableSize, isShort } from "@/lib/client/afford";
 import { openCover } from "@/lib/client/open-cover";
 import { useRukyWallet } from "@/lib/client/wallet";
 import { signInIntent, useWalletUi } from "@/lib/client/wallet-ui";
@@ -42,6 +43,13 @@ const CRASH_OPTS = [
   { secs: 86_400, label: "Next 24 hours", move: CRASH_MOVE[86_400] ?? 0.1 },
 ];
 const VENUES = ["", "Drift", "Pacifica", "Phoenix", "Other"];
+
+/** Digits and one decimal point only, so a typo like "1.2.3" or "1,0o0" never leaves the field in a state that quotes nothing. */
+function cleanAmount(raw: string): string {
+  const [whole = "", ...rest] = raw.replace(/[^0-9.]/g, "").split(".");
+  return rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole;
+}
+const MAX_SIZE = 10_000_000;
 
 const fmt2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -96,9 +104,17 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
     return () => clearInterval(t);
   }, []);
 
+  // Balances and top-ups change outside React state: redraw when they do.
+  const [, bumpFunds] = useState(0);
+  useEffect(() => {
+    const on = () => bumpFunds((n) => n + 1);
+    window.addEventListener("ruky:balances", on);
+    return () => window.removeEventListener("ruky:balances", on);
+  }, []);
+
   const sizeNum = Number(size.replace(/,/g, ""));
   const input: PositionInput | null = useMemo(() => {
-    if (!Number.isFinite(sizeNum) || sizeNum <= 0) return null;
+    if (!Number.isFinite(sizeNum) || sizeNum <= 0 || sizeNum > MAX_SIZE) return null;
     const entry = s.entry.trim() ? Number(s.entry) : undefined;
     if (entry !== undefined && !(entry > 0)) return null;
     return { side: s.side, size: sizeNum, entry, periodSecs: s.periodSecs, periods: s.periods, coverPct: s.coverPct };
@@ -210,6 +226,11 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   }
 
   const capHit = quote?.priceCapHit;
+  // The test money this cover can cost, against what the wallet holds: say so before the click, not after a wait.
+  const needUsdc = quote ? Math.ceil(quote.budget * 100) / 100 : null;
+  const held = wallet.ready && wallet.balances ? { usdc: wallet.balances.usdc } : null;
+  const short = isShort(held, needUsdc, isFunding() || !!busy);
+  const fitSize = short && held && quote && input ? affordableSize(input.size, quote.budget, held.usdc) : 0;
   const outcomeSide = s.side === "long" ? ["AT OR BELOW", "ABOVE"] : ["ABOVE", "AT OR BELOW"];
 
   return (
@@ -334,7 +355,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             inputMode="decimal"
             autoComplete="off"
             value={Number.isFinite(sizeNum) && size !== "" ? sizeNum.toLocaleString("en-US", { maximumFractionDigits: 2 }) : size}
-            onChange={(e) => setSize(e.target.value.replace(/[^0-9.]/g, ""))}
+            onChange={(e) => setSize(cleanAmount(e.target.value))}
             className="num w-full min-w-0 bg-transparent text-[clamp(28px,2.8vw,40px)] outline-none"
             aria-describedby="size-unit"
           />
@@ -371,7 +392,12 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
             Adjust
           </button>
         </div>
-        {quoteErr ? <p className="mt-4 font-mono text-[12px] text-error">{quoteErr}</p> : null}
+        {size !== "" && !(sizeNum > 0) ? <p className="mt-4 font-mono text-[12px] text-error">Enter an amount above $0.</p> : null}
+        {Number.isFinite(sizeNum) && sizeNum > MAX_SIZE ? (
+          <p className="mt-4 font-mono text-[12px] text-error">The most one cover insures is ${MAX_SIZE.toLocaleString("en-US")}.</p>
+        ) : null}
+        {size === "" ? <p className="mt-4 font-mono text-[12px] text-error">Enter how much SOL you hold, in USD.</p> : null}
+        {quoteErr && size !== "" && sizeNum <= MAX_SIZE ? <p className="mt-4 font-mono text-[12px] text-error">{quoteErr}</p> : null}
       </Slip>
     );
   }
@@ -382,6 +408,31 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         <div className="mb-5">
           <QuoteLines quote={quote} side={s.side} periodSecs={s.periodSecs} periods={s.periods} now={now} />
         </div>
+        {short && held && needUsdc !== null ? (
+          <div className="mb-4 rounded-[8px] border border-ink/20 bg-ink/[0.04] px-4 py-3 font-mono text-[13px] leading-relaxed text-ink" role="status">
+            <p>
+              <b className="font-medium">Not enough test money for this size.</b> Your wallet holds {fmt2(held.usdc)} test mUSDC; this cover can cost up to{" "}
+              {fmt2(needUsdc)}.
+            </p>
+            {fitSize >= 10 ? (
+              <p className="mt-1.5">
+                A cover on{" "}
+                <button type="button" className="link" onClick={() => setSize(String(fitSize))}>
+                  ${fitSize.toLocaleString("en-US")}
+                </button>{" "}
+                fits what you hold.
+              </p>
+            ) : (
+              <p className="mt-1.5">
+                Free test money is one top-up a day per wallet. You can{" "}
+                <button type="button" className="link" onClick={() => startDemo()}>
+                  run this exact cover in the demo
+                </button>
+                .
+              </p>
+            )}
+          </div>
+        ) : null}
         <button
           type="button"
           className="btn-ink h-[64px] w-full text-[17px] sm:h-[72px] sm:text-[19px]"
@@ -421,7 +472,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         >
           Try the demo
         </button>
-        {err ? (
+        {err && !(err.noMoney && short) ? (
           <div className="mt-4 font-mono text-[13px] leading-relaxed">
             <p className="text-error">{err.text}</p>
             {err.detail ? <p className="mt-1 text-[12px] text-ink-soft">{err.detail}</p> : null}
@@ -495,7 +546,12 @@ function AdjustSheet({
   onClose: () => void;
 }) {
   const [d, setD] = useState(value);
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setD((x) => ({ ...x, [k]: v }));
+  // Every change reaches the ticket at once, so closing the panel any way keeps what was set.
+  const apply = (n: Settings) => {
+    setD(n);
+    onChange(n);
+  };
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => apply({ ...d, [k]: v });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -574,16 +630,13 @@ function AdjustSheet({
           </div>
         </div>
         <footer className="flex items-center justify-between border-t border-dotted border-ink-line px-6 py-5">
-          <button type="button" className="link text-[13px]" onClick={() => setD(DEFAULTS)}>
+          <button type="button" className="link text-[13px]" onClick={() => apply(DEFAULTS)}>
             Reset to defaults
           </button>
           <button
             type="button"
             className="btn-ink px-6 py-2.5 text-[15px]"
-            onClick={() => {
-              onChange(d);
-              onClose();
-            }}
+            onClick={onClose}
           >
             Done
           </button>

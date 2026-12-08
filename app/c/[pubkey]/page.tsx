@@ -34,6 +34,8 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
   }[c.status];
   const now = Math.floor(Date.now() / 1000);
   const waiting = c.status === "stalled";
+  // The first buy needs a market for this exact line and end time. When it has to be created and funded first, it can take a while.
+  const firstBuyLate = c.status === "active" && hedges.length === 0 && now - Math.floor(c.createdAt.getTime() / 1000) > 90;
   // The loss at the line, in mUSDC, for the share of it this cover asked for; the held tokens pay one each.
   const lossAtLine = openMarket ? (c.size * (c.side === "long" ? c.entry - openMarket.strike : openMarket.strike - c.entry)) / c.entry : 0;
   // Held tokens against the loss asked for. Any ratio below 1 is a shortfall and is shown; the tolerance only absorbs
@@ -48,7 +50,7 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
       <LiveRefresh ref_={c.pubkey} />
       {searchParams.opened ? (
         <p className="mb-8 rounded-[8px] border border-violet bg-cream px-5 py-3 font-mono text-[13px]">
-          Cover open. Ruky buys the first period's cover within a minute.
+          Cover open. Ruky buys the first period's cover as soon as the market for your line is ready, usually within a minute.
         </p>
       ) : null}
       <PageHead
@@ -101,8 +103,12 @@ export default async function CoverPage({ params, searchParams }: { params: { pu
                 </p>
               </div>
             ) : (
-              <p className="font-mono text-[14px] text-ink-soft">
-                {c.status === "active" ? "No cover held right now. The keeper buys the next one shortly." : "No open cover."}
+              <p className="font-mono text-[14px] leading-relaxed text-ink-soft">
+                {firstBuyLate
+                  ? `Still setting up the market for your line at ${usd(c.strike)}. It has to be funded first, and Ruky's test money for that is limited right now, so it can take a few minutes. Ruky tries again every minute, your cover stays open, and nothing has been spent.`
+                  : c.status === "active"
+                    ? "No cover held right now. Ruky buys the next one shortly."
+                    : "No open cover."}
               </p>
             )}
           </Slip>

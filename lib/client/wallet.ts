@@ -15,6 +15,7 @@ import { getBalances, loadBurner, topUp, useBurnerWallet, type Balances } from "
 import { DEEPLINK_WALLETS, startSign, type Resume } from "./deeplink";
 import { useWalletUi } from "./wallet-ui";
 import { usePrivyBridge } from "./privy";
+import { friendlyTxError, sendSigned } from "./send";
 
 export type WalletKind = "wallet" | "test";
 export type { Resume };
@@ -82,7 +83,7 @@ export function useRukyWallet() {
    * the job when it comes back (components/wallet-provider.tsx); the promise then
    * only settles if the visitor returns without the wallet answering.
    */
-  const send = useCallback(
+  const sendInner = useCallback(
     async (ixs: TransactionInstruction[], owner: PublicKey, onSigned?: () => void, resume?: Resume): Promise<string> => {
       // ensure() may have just created the test wallet: this render's burner.keypair can still be null.
       const kp = burner.keypair ?? loadBurner();
@@ -98,7 +99,7 @@ export function useRukyWallet() {
         try {
           const signed = await privy.sign(tx.serialize());
           onSigned?.();
-          sig = await conn.sendRawTransaction(signed, { preflightCommitment: "confirmed" });
+          sig = await sendSigned(conn, signed, lastValidBlockHeight);
         } catch (e) {
           if (rejected(e)) throw new Error("You cancelled it in your wallet.");
           throw e;
@@ -132,7 +133,7 @@ export function useRukyWallet() {
           // Sign in the wallet, send through Ruky's devnet RPC.
           const signed = await ext.signTransaction(tx);
           onSigned?.();
-          sig = await conn.sendRawTransaction(signed.serialize(), { preflightCommitment: "confirmed" });
+          sig = await sendSigned(conn, signed.serialize(), lastValidBlockHeight);
         } else {
           sig = await ext.sendTransaction(tx, conn, { preflightCommitment: "confirmed" });
           onSigned?.();
@@ -147,6 +148,20 @@ export function useRukyWallet() {
       return sig;
     },
     [conn, ext, ownPk, dl, burner, privy, privyPk],
+  );
+
+  /** Same as sendInner, but a failure reads in plain words (the raw error goes to the console). */
+  const send = useCallback(
+    async (ixs: TransactionInstruction[], owner: PublicKey, onSigned?: () => void, resume?: Resume): Promise<string> => {
+      try {
+        return await sendInner(ixs, owner, onSigned, resume);
+      } catch (e) {
+        const friendly = friendlyTxError(e);
+        if (friendly !== (e as Error)?.message) console.warn("[send]", e);
+        throw new Error(friendly);
+      }
+    },
+    [sendInner],
   );
 
   return {

@@ -53,7 +53,7 @@ export const config = {
     solPerWallet: 0.02,
     claimsPerDay: 20,
     claimsPerIpPerDay: 3,
-    builderReserveUsdc: 300,
+    builderReserveUsdc: 100,
     /** Test SOL stops below this; the rest is kept for market rent (lib/keeper/treasury.ts). */
     builderReserveSol: 0.25,
   },

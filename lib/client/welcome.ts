@@ -3,8 +3,8 @@
  * instead of waiting on a top-up at the click. Pure, so it is unit-tested (tests/unit/welcome.test.ts).
  */
 
-/** Enough mUSDC for a first cover on about $3,000 of SOL (a $1,000 cover budgets roughly 10 to 15). */
-export const WELCOME_USDC = 50;
+/** Enough mUSDC for a few first covers (a $1,000 cover budgets about 4 to 5). Small, because the builder wallet's test money is limited. */
+export const WELCOME_USDC = 15;
 /** SOL for rent and fees. Matches MIN_SOL in burner.ts. */
 export const WELCOME_MIN_SOL = 0.008;
 

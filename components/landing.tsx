@@ -407,7 +407,7 @@ export function CtaBand({ href = "/#protect" }: { href?: string }) {
         <Link href={href} className="inline-flex h-[52px] items-center justify-center rounded-full bg-[#1d1730] px-8 text-[16px] font-medium text-white transition-colors hover:bg-[#1d1730]/85">
           Insure my SOL
         </Link>
-        <p className="font-mono text-[12px] text-[#1d1730]">Devnet. Test money. No wallet app needed.</p>
+        <p className="font-mono text-[12px] text-[#1d1730]">Devnet. Free test money. Sign in with email or bring a wallet.</p>
       </div>
     </section>
   );
