@@ -3,14 +3,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
 import { RukyClient } from "@/lib/solana/ruky-client";
-import { MINT } from "@/lib/client/burner";
-import { useRukyWallet } from "@/lib/client/wallet";
+import { MINT, useBurnerWallet } from "@/lib/client/burner";
 import { markCoverClosed } from "@/app/c/[pubkey]/actions";
 
 /** The one CTA on /c/[pubkey]. Works while Ruky is paused: only the owner can call it. */
 export function StopCover({ cover, owner, closed }: { cover: string; owner: string; closed: boolean }) {
   const router = useRouter();
-  const wallet = useRukyWallet();
+  const wallet = useBurnerWallet();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const mine = wallet.publicKey?.toBase58() === owner;
@@ -18,25 +17,20 @@ export function StopCover({ cover, owner, closed }: { cover: string; owner: stri
   if (closed) return <p className="font-mono text-[13px] text-ink-soft">This cover is stopped. Its remaining budget went back to the owner.</p>;
   if (!mine)
     return (
-      <div>
-        <p className="font-mono text-[13px] text-ink-soft">Only the owner&apos;s wallet can stop this cover.</p>
-        {!wallet.publicKey ? (
-          <button type="button" className="btn-ink mt-4 h-[52px] w-full text-[15px]" onClick={wallet.openPicker}>
-            Connect the owner&apos;s wallet
-          </button>
-        ) : null}
-      </div>
+      <p className="font-mono text-[13px] text-ink-soft">
+        Only the owner&apos;s wallet can stop this cover.
+      </p>
     );
 
   async function stop() {
-    if (!wallet.publicKey) return;
+    if (!wallet.keypair) return;
     if (!window.confirm("Stop this cover? The unspent budget and any open hedge go back to your wallet.")) return;
     setBusy(true);
     setErr(null);
     try {
       const ruky = new RukyClient(wallet.conn, MINT);
-      const ixs = await ruky.ixCloseCover(wallet.publicKey, new PublicKey(cover));
-      const sig = await wallet.send(ixs);
+      const ixs = await ruky.ixCloseCover(wallet.keypair.publicKey, new PublicKey(cover));
+      const sig = await wallet.send(wallet.keypair, ixs);
       await markCoverClosed(cover, sig);
       router.refresh();
     } catch (e) {

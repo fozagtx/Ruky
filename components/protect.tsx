@@ -3,8 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { config } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import { RukyClient } from "@/lib/solana/ruky-client";
-import { MINT } from "@/lib/client/burner";
-import { useRukyWallet } from "@/lib/client/wallet";
+import { MINT, useBurnerWallet } from "@/lib/client/burner";
 import { getQuote, recordCover, type PositionInput, type QuoteResult } from "@/app/actions";
 import { Slip, Sol, usd } from "./ui";
 
@@ -48,7 +47,7 @@ function nextBoundary(periodSecs: number) {
 
 export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | null; spot: number | null; spotTime: number | null }) {
   const router = useRouter();
-  const wallet = useRukyWallet();
+  const wallet = useBurnerWallet();
   const [size, setSize] = useState("1000");
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [quote, setQuote] = useState<QuoteResult | null>(initial);
@@ -107,18 +106,14 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
   async function open() {
     if (!quote || !input) return;
     setErr(null);
-    if (!wallet.kind) {
-      wallet.openPicker();
-      return;
-    }
     try {
       const budget = Math.ceil(quote.budget * 1e6) / 1e6;
-      setBusy(wallet.kind === "burner" && !wallet.balances ? "Funding your demo wallet…" : "Checking your wallet…");
-      const owner = await wallet.ensure(budget);
-      setBusy(wallet.kind === "browser" ? `Approve in ${wallet.name}…` : "Signing once…");
+      setBusy(wallet.publicKey ? "Checking your devnet wallet…" : "Creating your devnet wallet…");
+      const kp = await wallet.ensure(budget);
+      setBusy("Signing once…");
       const ruky = new RukyClient(wallet.conn, MINT);
       const coverId = BigInt(Date.now());
-      const ixs = await ruky.ixOpenCover(owner, {
+      const ixs = await ruky.ixOpenCover(kp.publicKey, {
         coverId,
         side: s.side,
         size: BigInt(Math.round(input.size * 1e6)),
@@ -129,7 +124,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         perPeriodCap: BigInt(Math.ceil(Math.min(quote.perPeriodCap, budget) * 1e6)),
         budget: BigInt(Math.round(budget * 1e6)),
       });
-      const sig = await wallet.send(ixs);
+      const sig = await wallet.send(kp, ixs);
       setBusy("Recording your cover…");
       const res = await recordCover(sig, s.venue || undefined);
       if (!res.ok) throw new Error(res.error);
@@ -260,7 +255,7 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
           disabled={!quote || !input || !!busy || !!capHit}
           onClick={open}
         >
-          {busy ?? (wallet.kind ? "Open cover · sign once" : "Connect wallet · then sign once")}
+          {busy ?? "Open cover · sign once"}
         </button>
         {capHit ? (
           <p className="mt-4 font-mono text-[12px] uppercase tracking-[0.06em] text-error">
@@ -270,7 +265,6 @@ export function Protect({ initial, spot, spotTime }: { initial: QuoteResult | nu
         {err ? <p className="mt-4 font-mono text-[13px] text-error">{err}</p> : null}
         <p className="mt-5 font-mono text-[13px] leading-relaxed text-ink-soft">
           One signature moves ~{quote ? fmt2(quote.budget) : "…"} mUSDC into your vault. Only you can withdraw. Ruky doesn&apos;t touch your perp.
-          {wallet.name ? <> Signing with {wallet.name} <span className="text-ink-mute">{wallet.publicKey ? `(${wallet.publicKey.toBase58().slice(0, 4)}…)` : ""}</span>.</> : null}
         </p>
       </div>
     );

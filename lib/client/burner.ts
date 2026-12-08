@@ -27,7 +27,7 @@ export const MINT = new PublicKey(
   config.collateralMint,
 );
 /** Enough SOL for the cover account + vault ATA rent and fees. */
-export const MIN_SOL = 0.008;
+const MIN_SOL = 0.008;
 
 export interface Balances {
   sol: number;
@@ -44,7 +44,7 @@ function loadBurner(): Keypair | null {
   }
 }
 
-export async function getBalances(conn: Connection, owner: PublicKey): Promise<Balances> {
+async function getBalances(conn: Connection, owner: PublicKey): Promise<Balances> {
   const [lamports, usdc] = await Promise.all([
     conn.getBalance(owner),
     conn
@@ -55,7 +55,7 @@ export async function getBalances(conn: Connection, owner: PublicKey): Promise<B
   return { sol: lamports / LAMPORTS_PER_SOL, usdc };
 }
 
-export async function fund(conn: Connection, owner: PublicKey): Promise<void> {
+async function fund(conn: Connection, owner: PublicKey): Promise<void> {
   const res = await fetch(FAUCET_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -94,22 +94,15 @@ export function useBurnerWallet() {
     return () => window.removeEventListener("ruky:balances", refresh);
   }, [refresh]);
 
-  /** Load the burner, creating it on first use. */
-  const create = useCallback((): Keypair => {
-    let k = kp ?? loadBurner();
-    if (!k) {
-      k = Keypair.generate();
-      localStorage.setItem(STORAGE_KEY, bs58.encode(k.secretKey));
-    }
-    setKp(k);
-    setStatus((s) => (s === "none" ? "ready" : s));
-    return k;
-  }, [kp]);
-
   /** Create (if needed) and fund the burner so it can pay `needUsdc` plus rent. */
   const ensure = useCallback(
     async (needUsdc: number): Promise<Keypair> => {
-      const k = create();
+      let k = kp ?? loadBurner();
+      if (!k) {
+        k = Keypair.generate();
+        localStorage.setItem(STORAGE_KEY, bs58.encode(k.secretKey));
+        setKp(k);
+      }
       setError(null);
       let b = await getBalances(conn, k.publicKey);
       if (b.sol < MIN_SOL || b.usdc < needUsdc) {
@@ -129,7 +122,7 @@ export function useBurnerWallet() {
       if (b.sol < MIN_SOL / 2) throw new Error("Burner has no devnet SOL for fees; the faucet may be dry. Try again later.");
       return k;
     },
-    [conn, create],
+    [conn, kp],
   );
 
   /** Sign and send with the burner (no popup), wait for confirmation. */
@@ -156,7 +149,6 @@ export function useBurnerWallet() {
     balances,
     status,
     error,
-    create,
     ensure,
     send,
     refresh,
