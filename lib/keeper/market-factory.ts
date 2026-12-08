@@ -2,6 +2,7 @@ import "server-only";
 import { config } from "@/lib/config";
 import { and, count, eq, gte } from "drizzle-orm";
 import { lockedSeedRaw } from "@/lib/server/queries";
+import { CU_LIMIT } from "@/lib/solana/constants";
 import { createAssociatedTokenAccountIdempotentInstruction, getAccount } from "@solana/spl-token";
 import { db, schema } from "@/lib/db/client";
 import { buildCreateMarket, marketName, newMarketId } from "@/lib/solana/markets";
@@ -159,7 +160,9 @@ export async function ensureMarket(args: {
   const initSig = await sendOnce(conn, `market-init:${r.pubkey}`, "market_init", async () =>
     (await conn.getAccountInfo(market)) ? null : { ixs: plan.init, signers: [builder] },
   );
-  const seedSig = await sendOnce(conn, `market-seed:${r.pubkey}`, "market_seed", async () => {
+  // The key carries the compute limit: a seed that ran out of compute under a lower limit is
+  // retried once under the new one (sendOnce never retries a failed key).
+  const seedSig = await sendOnce(conn, `market-seed:${r.pubkey}:cu${CU_LIMIT.deposit}`, "market_seed", async () => {
     const m = await pm.fetchMarket(market);
     if (m && !m.lZero.isZero()) return null;
     // Fee accounts every swap needs: the DAO's and the creator's mUSDC ATAs.
