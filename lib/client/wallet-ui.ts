@@ -11,6 +11,8 @@ export interface WalletUi {
   /** The visitor chose the in-browser test wallet (it is created on their first cover). */
   testChosen: boolean;
   chooseTest: () => void;
+  /** Stop using the test wallet. Its key stays in this browser, so choosing it again brings it back. */
+  leaveTest: () => void;
   /** Phantom / Solflare connected from a plain mobile browser (deeplinks). */
   deeplink: DeeplinkSession | null;
   connectDeeplink: (wallet: DeeplinkWallet) => void;
@@ -23,6 +25,7 @@ export const WalletUiContext = createContext<WalletUi>({
   hide: () => {},
   testChosen: false,
   chooseTest: () => {},
+  leaveTest: () => {},
   deeplink: null,
   connectDeeplink: () => {},
   forgetDeeplink: () => {},

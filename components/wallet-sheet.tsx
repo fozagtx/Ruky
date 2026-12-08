@@ -1,5 +1,10 @@
 "use client";
-/** Connect a wallet, or see the one in use. Opened from the navbar pill and from "Open cover". */
+/**
+ * A centered window (a bottom-aligned card on phones is not needed: it just fits the screen).
+ * With Privy on, Privy's own window is the way in, so this holds only the account (address,
+ * balances, my covers, sign out) and the test wallet. With Privy off (local development) it
+ * also lists the wallets found in this browser.
+ */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -45,12 +50,10 @@ export function WalletSheet({ error }: { error: string | null }) {
   useEffect(() => {
     if (picked && ext.connected) ui.hide();
   }, [picked, ext.connected, ui]);
-  /** Hand over to Privy's own sign-in window; this sheet closes so it doesn't sit on top. */
-  function pickEmail() {
-    if (ext.connected) void ext.disconnect();
-    if (ui.deeplink) ui.forgetDeeplink();
+  /** Hand over to Privy's own sign-in window; this one closes so it doesn't sit on top. */
+  function openApp() {
     ui.hide();
-    w.emailLogin?.();
+    w.openPrivy?.();
   }
 
   const connectView = wantConnect || !w.ready;
@@ -58,8 +61,8 @@ export function WalletSheet({ error }: { error: string | null }) {
   const installed = ext.wallets.filter((x) => x.readyState === WalletReadyState.Installed);
   // Android's Mobile Wallet Adapter.
   const loadable = ext.wallets.filter((x) => x.readyState === WalletReadyState.Loadable);
-  const detected = installed.length || !env?.mobile ? [...installed, ...loadable] : loadable;
-  const appButtons = !installed.length && env?.mobile;
+  const detected = w.privyOn ? [] : installed.length || !env?.mobile ? [...installed, ...loadable] : loadable;
+  const appButtons = !w.privyOn && !installed.length && env?.mobile;
 
   function pick(name: string) {
     setPicked(name);
@@ -88,50 +91,42 @@ export function WalletSheet({ error }: { error: string | null }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Wallet">
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/30 backdrop-blur-[3px]" onClick={ui.hide} />
-      <div className="relative flex h-full w-full max-w-[440px] flex-col border-l border-ink bg-cream">
-        <header className="flex items-center justify-between bg-ink px-6 py-3 font-mono text-[13px] text-cream">
-          <span>ruky/wallet</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Your account">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-ink/40" onClick={ui.hide} />
+      <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[460px] flex-col overflow-hidden rounded-[12px] border border-ink bg-cream shadow-[0_24px_60px_-20px_rgba(21,19,15,0.45)] sm:max-h-[calc(100dvh-3rem)]">
+        <header className="flex items-center justify-between bg-ink px-5 py-3 font-mono text-[13px] text-cream sm:px-6">
+          <span>{w.privyOn ? "ruky" : "ruky/wallet"}</span>
           <button type="button" className="underline underline-offset-4" onClick={ui.hide}>
             Close
           </button>
         </header>
 
-        <div data-lenis-prevent className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        <div data-lenis-prevent className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-6">
           {connectView ? (
             <>
               <div>
-                <p className="text-[26px] leading-tight">Sign in</p>
+                <p className="text-[26px] leading-tight">{w.privyOn ? "Open Ruky" : "Sign in"}</p>
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                  {w.emailLogin
-                    ? "Use your email. Ruky makes a Solana wallet for you: it signs your cover and receives the payouts. Nothing to install."
+                  {w.privyOn
+                    ? "Continue with Google, your email, or any Solana wallet you have. No wallet yet? Ruky makes one for you. Nothing to install."
                     : "Use a Solana wallet you already have, or try Ruky with a test wallet kept in this browser."}
                 </p>
               </div>
 
               {error ? <p className="font-mono text-[13px] text-error">{error}</p> : null}
 
-              {w.emailLogin ? (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={pickEmail}
-                    disabled={w.emailPending}
-                    className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
-                  >
-                    <span>Sign in with email</span>
-                    <span className="text-[12px] text-cream/70">{w.emailPending ? "Making your wallet…" : "code by email →"}</span>
-                  </button>
-                  <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
-                    We email you a code. Privy then makes your Solana wallet, and you use it like any other.
-                  </p>
-                  <div className="flex items-center gap-3 pt-2 font-mono text-[12px] text-ink-mute">
-                    <span className="dotted flex-1" />
-                    or use a wallet you have
-                    <span className="dotted flex-1" />
-                  </div>
-                </div>
+              {w.privyOn ? (
+                <button
+                  type="button"
+                  onClick={openApp}
+                  disabled={!w.privyReady || w.signingIn}
+                  className="flex h-[56px] w-full items-center justify-between rounded-[8px] bg-ink px-5 font-mono text-[16px] text-cream disabled:opacity-60"
+                >
+                  <span>Open app</span>
+                  <span className="text-[12px] text-cream/70">
+                    {w.signingIn ? "Making your wallet…" : !w.privyReady ? "Loading…" : "Google · email · wallet →"}
+                  </span>
+                </button>
               ) : null}
 
               {appButtons ? (
@@ -200,7 +195,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                     );
                   })}
                 </div>
-              ) : !appButtons ? (
+              ) : !appButtons && !w.privyOn ? (
                 <div className="space-y-3">
                   <p className="text-[15px] leading-relaxed text-ink-soft">
                     No Solana wallet found in this browser. Any wallet works: install one (or turn on its extension), then reload this page.
@@ -228,7 +223,9 @@ export function WalletSheet({ error }: { error: string | null }) {
               >
                 <span className="block font-mono text-[15px]">Just try it: use a test wallet</span>
                 <span className="mt-0.5 block font-mono text-[12px] opacity-70">
-                  {w.testPublicKey ? `Yours: ${short(w.testPublicKey.toBase58())} · kept in this browser` : "Nothing to install. Kept in this browser."}
+                  {w.testPublicKey
+                    ? `Yours: ${short(w.testPublicKey.toBase58())} · kept in this browser`
+                    : "The fastest way in. No sign-in. Kept in this browser."}
                 </span>
               </button>
 
@@ -246,7 +243,7 @@ export function WalletSheet({ error }: { error: string | null }) {
                   <img src={w.walletIcon} alt="" width={32} height={32} className="h-8 w-8 rounded-[6px]" />
                 ) : null}
                 <div>
-                  <p className="text-[24px] leading-tight">{w.kind === "wallet" ? w.walletName : "Test wallet"}</p>
+                  <p className="break-all text-[24px] leading-tight">{w.kind === "wallet" ? w.walletName : "Test wallet"}</p>
                   <p className="font-mono text-[12px] text-ink-soft">{w.kind === "wallet" ? "Signed in" : "Kept in this browser"}</p>
                 </div>
               </div>
@@ -262,6 +259,8 @@ export function WalletSheet({ error }: { error: string | null }) {
                       {w.balances ? `${fmt2(w.balances.usdc)} mUSDC · ${w.balances.sol.toFixed(4)} SOL (devnet)` : "…"}
                     </p>
                   </>
+                ) : w.signingIn ? (
+                  <p className="text-ink-soft">Making your wallet…</p>
                 ) : (
                   <p className="text-ink-soft">Created when you open your first cover.</p>
                 )}
@@ -278,12 +277,32 @@ export function WalletSheet({ error }: { error: string | null }) {
                     type="button"
                     className="flex h-[52px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] hover:bg-ink hover:text-cream"
                     onClick={() => {
-                      void w.disconnect();
+                      void w.signOut();
                       ui.hide();
                     }}
                   >
                     Sign out
                   </button>
+                ) : w.privyOn ? (
+                  <>
+                    <button
+                      type="button"
+                      className="flex h-[52px] w-full items-center justify-center rounded-[6px] border border-ink font-mono text-[15px] hover:bg-ink hover:text-cream"
+                      onClick={openApp}
+                    >
+                      Open app
+                    </button>
+                    <button
+                      type="button"
+                      className="w-full text-center font-mono text-[13px] text-ink-mute underline underline-offset-4 hover:text-ink"
+                      onClick={() => {
+                        void w.signOut();
+                        ui.hide();
+                      }}
+                    >
+                      Stop using the test wallet
+                    </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -298,7 +317,7 @@ export function WalletSheet({ error }: { error: string | null }) {
           )}
 
           <p className="font-mono text-[12px] leading-relaxed text-ink-mute">
-            Ruky runs on Solana devnet with test money only. If your wallet has no test money, Ruky gets some for it when you open a cover.
+            Ruky runs on Solana devnet with test money only. Ruky tops up your wallet with test money when you open a cover.
           </p>
         </div>
       </div>
