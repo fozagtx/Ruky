@@ -83,7 +83,7 @@ export function useRukyWallet() {
       // ensure() may have just created the test wallet: this render's burner.keypair can still be null.
       const kp = burner.keypair ?? loadBurner();
       if (kp && kp.publicKey.equals(owner) && !ownPk?.equals(owner)) return burner.send(kp, ixs);
-      if (!ownPk || !ownPk.equals(owner)) throw new Error("Connect the wallet that owns this cover.");
+      if (!ownPk || !ownPk.equals(owner)) throw new Error("Sign in with the account that owns this cover.");
 
       const latest = await conn.getLatestBlockhash("confirmed");
       if (privyPk && privy) {

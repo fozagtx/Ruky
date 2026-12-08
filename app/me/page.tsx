@@ -47,11 +47,11 @@ export default function MePage() {
       <div className="max-w-[640px]">
         <PageHead
           eyebrow="My covers"
-          title="No wallet connected"
-          sub="Connect your wallet to see your covers, or use a test wallet kept in this browser. Want to see how it works first? Try the demo."
+          title="Sign in to see your covers"
+          sub="Sign in with your email or a wallet you have, or use a test wallet kept in this browser. Want to see how it works first? Try the demo."
         />
         <button type="button" onClick={showWallet} className="btn-ink h-[60px] w-full text-[17px]">
-          Connect wallet
+          Sign in
         </button>
         <Link
           href="/?demo=1"
