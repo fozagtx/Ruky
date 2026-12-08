@@ -136,7 +136,7 @@ export function PriceChart({
       </div>
       <p className="mt-3 font-mono text-[12px] text-ink-soft">
         Real Pyth prices that Ruky logs every 10 s and uses to settle markets. Times in GMT.
-        {strike ? " Dashed line: where this hedge starts to pay." : strikes.length ? " Dashed lines: strikes of the markets open now." : ""}
+        {strike ? " Dashed line: where this cover starts to pay." : strikes.length ? " Dashed lines: strikes of the markets open now." : ""}
       </p>
     </div>
   );

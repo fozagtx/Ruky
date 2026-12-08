@@ -42,7 +42,7 @@ export function SiteFooter() {
             <Badge>DEVNET</Badge>
           </Link>
           <p className="mt-5 max-w-[360px] text-[16px] leading-relaxed text-ink-soft">
-            Automatic hedge that pays you when SOL moves against your perp.
+            Crash cover for SOL. Pays you when SOL drops past your line, settled from Pyth.
           </p>
         </div>
         {COLS.map((c) => (

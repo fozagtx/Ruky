@@ -4,13 +4,23 @@ import { desc, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db/client";
 import { latestPrice } from "@/lib/server/queries";
 import { proofTotals } from "@/lib/proof/queries";
-import { PRICE_CAP, payoffSeries, plan } from "@/lib/hedge/math";
+import { CRASH_SEED_USDC, PRICE_CAP, coverStrikeFor, initialPriceBps, payoffSeries, plan, stdDev } from "@/lib/hedge/math";
+import { amountForTokens, freshReserves } from "@/lib/hedge/pm-amm-helpers";
 import { PayoffChart } from "./payoff-chart";
 import { Acct, Pyth, PythMark, Slip, Sol, Tx, usd, usdc } from "./ui";
 
-// Worked example from the brand spec: $1,000 SOL long at $56.00, hourly, 75% cover.
-const EX_POS = { side: "long" as const, size: 1_000, entry: 56, periodSecs: 3_600, coverPct: 0.75 };
-const EX = plan(EX_POS, { spot: 56, premium: 3.01 });
+// Worked example: $1,000 of SOL at $56.00, a 4-hour crash cover. The cost is what a fresh
+// Ruky crash market would charge at that price, from the same pm-AMM math the quote uses.
+const EX_POS = { side: "long" as const, size: 1_000, entry: 56, periodSecs: 14_400, coverPct: 1 };
+const EX_K = coverStrikeFor("long", 56, 14_400);
+const EX_TOKENS = plan(EX_POS, { spot: 56 }).tokens;
+const EX_PREMIUM =
+  amountForTokens(
+    freshReserves(initialPriceBps(56, EX_K, stdDev(56, 14_400)), CRASH_SEED_USDC * 1e6),
+    "no",
+    Math.round(EX_TOKENS * 1e6),
+  ) / 1e6;
+const EX = plan(EX_POS, { spot: 56, premium: EX_PREMIUM });
 const EX_SERIES = payoffSeries(EX_POS, EX, 241);
 
 /* ---------- shared bits ---------- */
@@ -40,10 +50,10 @@ function Tile({ route, meta, className = "", children }: { route: string; meta?:
 /* ---------- how it works ---------- */
 
 const STEPS: { n: string; t: ReactNode; d: string; tag: string }[] = [
-  { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves a budget of mUSDC into a vault that only you can withdraw from." },
-  { n: "02", t: "Ruky buys a hedge", tag: "every period", d: "A pm-AMM token that pays 1 mUSDC if SOL ends past your strike: NO for longs, YES for shorts." },
+  { n: "01", t: "Fund once", tag: "you sign", d: "One signature moves your cover budget of mUSDC into a vault that only you can withdraw from." },
+  { n: "02", t: "Ruky buys the cover", tag: "every period", d: "pm-AMM tokens that pay 1 mUSDC each if SOL ends at or below your line (above it when you're short). Enough to pay your loss down to the line." },
   { n: "03", t: <>Resolved from <Pyth /></>, tag: "at expiry", d: "Ruky resolves the market from the Pyth SOL/USD price logged for that minute, and links the sample. No valid price, no guess." },
-  { n: "04", t: "Paid, then rolled", tag: "same tx", d: "Winnings go straight to your wallet, and the next hedge is bought in the same transaction." },
+  { n: "04", t: "Paid, then renewed", tag: "same tx", d: "If SOL crossed the line, the payout goes straight to your wallet, and the next period's cover is bought in the same transaction." },
 ];
 
 export function HowItWorks({ id = "how" }: { id?: string }) {
@@ -52,8 +62,8 @@ export function HowItWorks({ id = "how" }: { id?: string }) {
       <SectionHead
         id={id}
         eyebrow="How it works"
-        title="One signature. Then Ruky runs every period for you."
-        sub="You keep trading wherever you trade. Ruky only holds the hedge budget and works it, period after period, until you stop it or it runs out."
+        title="One signature. Then Ruky renews your cover every period."
+        sub="Ruky never touches your SOL or your perp. It holds only the cover budget and works it, period after period, until you stop it or it runs out."
       />
       <ol className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {/* the rail joining the steps */}
@@ -99,14 +109,14 @@ function PeriodTrack() {
                     : "border-ink-line bg-greige/60 text-ink-soft"
             }`}
           >
-            <span>{String(13 + i).padStart(2, "0")}:00</span>
+            <span>{String(4 * i).padStart(2, "0")}:00</span>
             <span className="text-[12px] leading-tight">
-              {t === "won" ? "+9.00 → you" : t === "live" ? "hedge live" : t === "next" ? "next" : "expired ↻"}
+              {t === "won" ? `+${EX.tokens.toFixed(2)} → you` : t === "live" ? "cover live" : t === "next" ? "next" : "no crash ↻"}
             </span>
           </div>
         ))}
       </div>
-      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-mute">Example · six hourly periods of one cover</p>
+      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-mute">Example · six 4-hour periods of one cover</p>
     </div>
   );
 }
@@ -125,13 +135,13 @@ export async function Bento() {
       <SectionHead
         eyebrow="Why it holds up"
         title="Small, strict, and on-chain."
-        sub="Everything that touches your budget is enforced by the Ruky program. Market outcomes are set by Ruky's key from Pyth, not by the chain, so every hedge, price and payout links to its transaction for you to check."
+        sub="Everything that touches your budget is enforced by the Ruky program. Market outcomes are set by Ruky's key from Pyth, not by the chain, so every cover, price and payout links to its transaction for you to check."
       />
       <div className="grid auto-rows-[minmax(0,auto)] gap-4 lg:grid-cols-6">
         {/* A: the loop */}
         <Tile route="ruky/cover/periods" meta="sign once" className="lg:col-span-4 lg:row-span-2">
           <p className="max-w-[560px] text-[clamp(24px,2.2vw,32px)] leading-[1.15] tracking-[-0.02em]">
-            Sign once, covered every period. Each expiry either pays you or quietly rolls into the next hedge.
+            Sign once, insured every period. Each period either pays you or quietly renews.
           </p>
           <div className="mt-auto pt-8">
             <PeriodTrack />
@@ -171,17 +181,17 @@ export async function Bento() {
         <Tile route="ruky/cover/stop" meta="owner only" className="lg:col-span-2">
           <p className="text-[24px] leading-tight">Stop any time.</p>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-            The unspent budget and any open hedge go straight back to your wallet. It works even while Ruky is paused.
+            The unspent budget and any open cover go straight back to your wallet. It works even while Ruky is paused.
           </p>
         </Tile>
 
         {/* D: payoff */}
         <Tile route="ruky/payoff" meta="example · at expiry" className="lg:col-span-3">
           <p className="text-[22px] leading-tight">
-            $1,000 long, 1h: worst loss {usd(EX.worstLossUnhedged)} → <span className="text-payout">~{usd(EX.worstLossHedged)}</span> for ~{usd(EX.premium)}
+            $1,000 of SOL, 4h: falls to {usd(EX.strike)} and you lose {usd(EX.worstLossUnhedged)}. Ruky pays <span className="text-payout">{usd(EX.tokens)}</span> for ~{usd(EX.premium)}
           </p>
           <div className="mt-4">
-            <PayoffChart data={EX_SERIES} entry={EX_POS.entry} strike={EX.strike} stop={EX.stop} />
+            <PayoffChart data={EX_SERIES} entry={EX_POS.entry} strike={EX.strike} />
           </div>
         </Tile>
 
@@ -231,10 +241,10 @@ export async function Bento() {
 /* ---------- FAQ ---------- */
 
 const FAQ: [string, string][] = [
-  ["Does Ruky touch my perp?", "No. Ruky never sees or closes your position. It only holds the hedge budget you fund, and it works with a perp on any venue."],
-  ["What do I actually pay?", "The premium for each period's hedge, taken from your budget. It includes pm-AMM's 2% swap fee. Whatever isn't spent comes back to you when the cover ends or you stop it."],
-  ["When do I get paid?", "At the end of a period. If you're long and SOL is at or below your strike (or above it when you're short), the hedge pays out and the mUSDC lands in your wallet in the same transaction that buys the next hedge."],
-  ["How much of my loss does it cover?", "You choose 25 to 100% of the loss at a reference stop 1.5 standard deviations away. The default is 75%. It is partial protection, not a guarantee: a move that stops just short of the strike isn't paid."],
+  ["Does Ruky touch my SOL or my perp?", "No. Ruky never sees or moves your SOL or your position. It only holds the cover budget you fund, so it works for SOL in any wallet and a perp on any venue."],
+  ["What do I actually pay?", "The cost of each period's cover, taken from your budget. It includes pm-AMM's 2% swap fee, and the quote shows the pm-AMM token price next to the fair price. Whatever isn't spent comes back to you when the cover ends or you stop it."],
+  ["When do I get paid?", "At the end of a period. If you're long and SOL is at or below your line (or above it when you're short), the cover pays and the mUSDC lands in your wallet in the same transaction that buys the next period."],
+  ["How much of my loss does it cover?", "Your loss down to the line, as a fixed amount set when you open. The 4-hour line is 3% from your entry and the 24-hour line is 10%, and the line stays the same every period. A drop that stops short of the line pays nothing, and a drop far past it still pays the same fixed amount. You can cover 25 to 100% of it. The hourly hedge under Adjust works from a reference stop instead."],
   ["Who decides the outcome at expiry?", "Ruky does, from Pyth. pm-AMM has no oracle: whoever creates a market resolves it, and Ruky creates its own. Ruky uses the Pyth SOL/USD price logged for that minute. It must be fresh, have a tight confidence band, and agree with Coinbase within 1%. If no Pyth sample qualifies, Ruky uses Coinbase for that minute and says so on the market. With no price at all, the market waits; Ruky never guesses. Nothing on-chain enforces this, so each resolution shows the price and source it used for you to check."],
   ["Can I get my money out?", "Any time. Stop cover returns the unspent budget and any open hedge tokens to your wallet, and it works even while Ruky is paused."],
   ["Is this real money?", "No. Ruky runs on Solana devnet with test mUSDC. Connect your own wallet set to devnet, or use a test wallet kept in this browser. If it has no test money, Ruky gets some for it when you open a cover."],
@@ -270,13 +280,13 @@ export function CtaBand({ href = "/#protect" }: { href?: string }) {
       </div>
       <div className="grid items-end gap-8 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:py-16">
         <h2 className="text-[clamp(36px,4vw,64px)] font-normal leading-[1.02] tracking-[-0.03em]">
-          Your perp keeps running.
+          SOL crashes. Ruky pays.
           <br />
-          <span className="text-cream/60">Your downside gets a floor.</span>
+          <span className="text-cream/60">Set the line once. It renews every period.</span>
         </h2>
         <div>
           <Link href={href} className="inline-flex h-[64px] w-full items-center justify-center rounded-[6px] bg-cream font-mono text-[17px] text-ink transition-colors hover:bg-white">
-            Protect your perp
+            Insure my SOL
           </Link>
           <p className="mt-3 font-mono text-[12px] text-cream/60">One signature. Stop any time.</p>
         </div>

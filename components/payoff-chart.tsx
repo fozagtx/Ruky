@@ -8,7 +8,7 @@ export interface PayoffPoint {
 }
 
 /** P&L at expiry versus SOL price, with and without the Ruky hedge. */
-export function PayoffChart({ data, entry, strike, stop }: { data: PayoffPoint[]; entry: number; strike: number; stop: number }) {
+export function PayoffChart({ data, entry, strike, stop }: { data: PayoffPoint[]; entry: number; strike: number; stop?: number }) {
   return (
     <div className="w-full" role="img" aria-label="Payoff at expiry with and without cover">
       <div className="h-[300px] w-full">
@@ -31,7 +31,7 @@ export function PayoffChart({ data, entry, strike, stop }: { data: PayoffPoint[]
           />
           <ReferenceLine y={0} stroke="#15130F40" />
           <ReferenceLine x={strike} stroke="#15130F" strokeDasharray="3 3" label={{ value: "K", position: "top", fontFamily: "var(--font-mono)", fontSize: 11 }} />
-          <ReferenceLine x={stop} stroke="#B8301F" strokeDasharray="2 4" label={{ value: "reference stop", position: "insideBottomLeft", fill: "#B8301F", fontFamily: "var(--font-mono)", fontSize: 11 }} />
+          {stop !== undefined && stop !== strike ? <ReferenceLine x={stop} stroke="#B8301F" strokeDasharray="2 4" label={{ value: "reference stop", position: "insideBottomLeft", fill: "#B8301F", fontFamily: "var(--font-mono)", fontSize: 11 }} /> : null}
           <ReferenceLine x={entry} stroke="#15130F66" label={{ value: "entry", position: "top", fill: "#15130FB3", fontFamily: "var(--font-mono)", fontSize: 11 }} />
           <Tooltip
             formatter={(v, n) => { const x = Number(v); return [`${x >= 0 ? "+" : ""}${x.toFixed(2)}`, n === "hedged" ? "With cover" : "Without cover"]; }}

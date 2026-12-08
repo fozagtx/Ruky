@@ -34,12 +34,12 @@ const PERIOD_OPTS: { secs: number; label: string }[] = [
   { secs: 14_400, label: "4h" },
   { secs: 86_400, label: "24h" },
 ];
-const DEFAULTS: Settings = { side: "long", entry: "", periodSecs: 86_400, periods: 3, coverPct: 1, venue: "" };
+const DEFAULTS: Settings = { side: "long", entry: "", periodSecs: 14_400, periods: 6, coverPct: 1, venue: "" };
 
 /** The two crash covers, shown on the ticket. The hourly hedge stays under Adjust. */
 const CRASH_OPTS = [
-  { secs: 86_400, label: "Next 24 hours", move: CRASH_MOVE[86_400] ?? 0.1 },
   { secs: 14_400, label: "Next 4 hours", move: CRASH_MOVE[14_400] ?? 0.03 },
+  { secs: 86_400, label: "Next 24 hours", move: CRASH_MOVE[86_400] ?? 0.1 },
 ];
 const VENUES = ["", "Drift", "Pacifica", "Phoenix", "Other"];
 

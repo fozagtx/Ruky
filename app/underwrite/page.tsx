@@ -25,14 +25,14 @@ export default async function UnderwritePage() {
       <Refresh />
       <PageHead
         eyebrow="Earn"
-        title="Sell the cover, earn the premium"
-        sub="Every hour, covers buy protection against a sharp SOL move. Back a batch to be the seller: you earn the premium when SOL stays put, and you pay out when it doesn't. Every batch settles from Pyth at its end time."
+        title="Be the insurer. Earn when SOL holds."
+        sub="Ruky's covers buy insurance against a SOL crash. Back a batch and your mUSDC becomes liquidity in every market that settles at that time. You earn the pool's spread and Ruky's 1% creator-fee share, and you can lose when SOL crosses a line and covers get paid. More liquidity also makes cover cheaper for the people buying it. Every batch settles from Pyth at its end time."
       />
 
       {live ? (
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <BatchCard b={live} link={false} />
-          <BatchActions batch={batchJson(live)} />
+          <BatchActions batch={batchJson(live)} tab="lp" />
         </div>
       ) : (
         <Empty>No batch is open right now. A new one opens within the hour; this page updates by itself.</Empty>
