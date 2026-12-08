@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import bs58 from "bs58";
 import { Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { config } from "@/lib/config";
-import { browserConnection } from "@/lib/client/rpc";
+import { confirmSignature, getConnection } from "@/lib/rpc";
 import { RukyClient } from "@/lib/solana/ruky-client";
 import { Tx } from "@/components/ui";
 
@@ -22,7 +22,7 @@ function readKey(text: string): Keypair {
  * read and used in this browser only; nothing about it is sent to Ruky's server.
  */
 export function AdminUnpause() {
-  const conn = useMemo(() => browserConnection(), []);
+  const conn = useMemo(() => getConnection(), []);
   const ruky = useMemo(() => new RukyClient(conn, new PublicKey(config.collateralMint)), [conn]);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [builderSol, setBuilderSol] = useState<number | null>(null);
@@ -72,8 +72,8 @@ export function AdminUnpause() {
       const tx = new VersionedTransaction(new TransactionMessage({ payerKey: kp.publicKey, recentBlockhash: blockhash, instructions: ixs }).compileToV0Message());
       tx.sign([kp]);
       const s = await conn.sendTransaction(tx, { preflightCommitment: "confirmed" });
-      const res = await conn.confirmTransaction({ signature: s, blockhash, lastValidBlockHeight }, "confirmed");
-      if (res.value.err) throw new Error(`The transaction failed: ${JSON.stringify(res.value.err)}`);
+      const res = await confirmSignature(conn, s, lastValidBlockHeight);
+      if (res.err) throw new Error(`The transaction failed: ${JSON.stringify(res.err)}`);
       setSig(s);
       setKp(null);
       await load();

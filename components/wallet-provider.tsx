@@ -15,7 +15,7 @@ import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react
 import type { WalletError } from "@solana/wallet-adapter-base";
 import { CoinbaseWalletAdapter } from "@solana/wallet-adapter-coinbase";
 import { TrustWalletAdapter } from "@solana/wallet-adapter-trust";
-import { browserConnection, browserRpc, PUBLIC_WS } from "@/lib/client/rpc";
+import { confirmSignature, getConnection, getRpcUrl } from "@/lib/rpc";
 import { config } from "@/lib/config";
 import { SIGNED_IN_EVENT, WalletUiContext, signInIntent, type WalletUi } from "@/lib/client/wallet-ui";
 import {
@@ -40,7 +40,7 @@ const cancelled = (m: string) => /reject|denied|cancel|declin/i.test(m);
 export function RukyWalletProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [endpoint] = useState(() => browserRpc());
+  const [endpoint] = useState(() => getRpcUrl());
   const [testChosen, setTestChosen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deeplink, setDeeplink] = useState<DeeplinkSession | null>(null);
@@ -52,12 +52,12 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
       setTask({ text: "Sending your transaction…" });
       try {
         const { signed, pending } = finishSign(params);
-        const conn = browserConnection();
+        const conn = getConnection();
         const sig = await conn.sendRawTransaction(signed, { preflightCommitment: "confirmed" }).catch((e: Error) => {
           throw new Error(/blockhash/i.test(e.message) ? "That took too long in the wallet. Please try again." : e.message);
         });
-        const res = await conn.confirmTransaction({ signature: sig, blockhash: pending.blockhash, lastValidBlockHeight: pending.lastValidBlockHeight }, "confirmed");
-        if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+        const res = await confirmSignature(conn, sig, pending.lastValidBlockHeight);
+        if (res.err) throw new Error(`transaction failed: ${JSON.stringify(res.err)}`);
         window.dispatchEvent(new Event("ruky:balances"));
         if (pending.resume.kind === "open") {
           setTask({ text: "Recording your cover…" });
@@ -152,7 +152,7 @@ export function RukyWalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ConnectionProvider endpoint={endpoint} config={{ commitment: "confirmed", wsEndpoint: PUBLIC_WS }}>
+    <ConnectionProvider endpoint={endpoint} config={{ commitment: "confirmed" }}>
       <WalletProvider wallets={wallets} autoConnect={!PRIVY_APP_ID} onError={onError} localStorageKey="ruky-wallet-name">
         <WalletUiContext.Provider value={ui}>
           {children}

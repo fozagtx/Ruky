@@ -8,12 +8,13 @@ import { config } from "../lib/config";
 import { readFileSync } from "node:fs";
 import { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { RukyClient, configPda } from "../lib/solana/ruky-client";
+import { serverRpcUrl } from "../lib/keeper/rpc-url";
 
 const kp = (p: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8")) as number[]));
 
 async function main() {
   const rpcArg = process.argv.indexOf("--rpc");
-  const rpc = rpcArg > 0 ? process.argv[rpcArg + 1]! : config.rpcUrl;
+  const rpc = rpcArg > 0 ? process.argv[rpcArg + 1]! : serverRpcUrl();
   const conn = new Connection(rpc, "confirmed");
   const admin = kp("keys/admin.json");
   const keeper = kp("keys/keeper.json").publicKey;

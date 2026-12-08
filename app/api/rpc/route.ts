@@ -3,7 +3,7 @@
  * stays on the server), so visitors never hit the public endpoint's rate limit. Only the calls the app
  * makes are allowed, so this can't be used as an open RPC.
  */
-import { config } from "@/lib/config";
+import { PUBLIC_DEVNET_RPC } from "@/lib/keeper/rpc-url";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   }
 
   // The dedicated endpoint first; the public one only if it is busy or down.
-  const urls = [...new Set([process.env.RPC_URL?.trim(), config.rpcUrl].filter((u): u is string => !!u))];
+  const urls = [...new Set([process.env.RPC_URL?.trim(), PUBLIC_DEVNET_RPC].filter((u): u is string => !!u))];
   for (const url of urls) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {

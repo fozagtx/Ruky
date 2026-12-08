@@ -23,6 +23,7 @@ import {
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { RukyClient, coverPda } from "../lib/solana/ruky-client";
 import { budgetFor, plan } from "../lib/hedge/math";
+import { serverRpcUrl } from "../lib/keeper/rpc-url";
 
 const arg = (name: string, d: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -47,7 +48,7 @@ async function main() {
   const period = Number(arg("period", "600"));
   const periods = Number(arg("periods", "2"));
   const side = arg("side", "long") as "long" | "short";
-  const conn = new Connection(config.rpcUrl, "confirmed");
+  const conn = new Connection(serverRpcUrl(), "confirmed");
   const mint = new PublicKey(config.collateralMint);
   const owner = kp("keys/spike-player.json");
   const admin = kp("keys/admin.json");

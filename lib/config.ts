@@ -1,11 +1,10 @@
 /**
  * Public, non-secret settings. Safe for both server and browser, safe to commit.
  * Only secrets live in env: DATABASE_URL, KEEPER_SECRET, BUILDER_SECRET, ADMIN_HALT_TOKEN,
- * and RPC_URL (a private devnet RPC; the server uses it instead of rpcUrl when set).
+ * and RPC_URL (a private devnet RPC, used by the server only; the browser goes through /api/rpc).
  */
 export const config = {
   cluster: "devnet" as "devnet" | "mainnet-beta",
-  rpcUrl: "https://api.devnet.solana.com",
   collateralMint: "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
   keeperEnabled: true,
   /**

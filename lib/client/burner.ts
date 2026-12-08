@@ -25,7 +25,7 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import bs58 from "bs58";
 import { fundWallet } from "@/app/actions";
 import { sendSigned } from "@/lib/client/send";
-import { browserConnection } from "@/lib/client/rpc";
+import { confirmSignature, getConnection } from "@/lib/rpc";
 
 const STORAGE_KEY = "ruky-burner";
 export const MINT = new PublicKey(
@@ -144,7 +144,7 @@ async function topUpNow(conn: Connection, owner: PublicKey, needUsdc: number): P
 }
 
 export function useBurnerWallet() {
-  const conn = useMemo(() => browserConnection(), []);
+  const conn = useMemo(() => getConnection(), []);
   const [kp, setKp] = useState<Keypair | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [status, setStatus] = useState<BurnerStatus>("none");
@@ -215,8 +215,8 @@ export function useBurnerWallet() {
       );
       tx.sign([signer]);
       const sig = await sendSigned(conn, tx.serialize(), lastValidBlockHeight);
-      const res = await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
-      if (res.value.err) throw new Error(`transaction failed: ${JSON.stringify(res.value.err)}`);
+      const res = await confirmSignature(conn, sig, lastValidBlockHeight);
+      if (res.err) throw new Error(`transaction failed: ${JSON.stringify(res.err)}`);
       window.dispatchEvent(new Event("ruky:balances"));
       return sig;
     },
