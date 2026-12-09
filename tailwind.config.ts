@@ -2,6 +2,9 @@ import type { Config } from "tailwindcss";
 
 // Tokens from docs/brand/SPEC.md, light and dark.
 const config: Config = {
+  // Light or dark follows the site's own toggle (html.dark, components/theme-toggle.tsx), never the browser's setting.
+  // Without this, `dark:` classes follow the browser: a browser in dark mode on the light site gave white text on cream.
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
